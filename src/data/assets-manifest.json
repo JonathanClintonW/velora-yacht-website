@@ -1,0 +1,740 @@
+{
+  "skies": {
+    "sunrise": {
+      "source": "qwantani_sunrise_puresky",
+      "title": "Qwantani Sunrise (Pure Sky)",
+      "authors": [
+        "Greg Zaal",
+        "Jarod Guest"
+      ],
+      "url": "https://polyhaven.com/a/qwantani_sunrise_puresky",
+      "license": "CC0 1.0",
+      "scale": 0.30408,
+      "sunDir": [
+        0.80782,
+        0.03628,
+        0.58831
+      ],
+      "sunColor": [
+        1,
+        0.1083,
+        0
+      ],
+      "sunLuminance": 426.7,
+      "sunSolidAngle": 0.00005409,
+      "zenith": [
+        0.1224,
+        0.1827,
+        0.2949
+      ],
+      "horizon": [
+        0.5536,
+        0.4168,
+        0.3474
+      ],
+      "irradiance": [
+        0.2703,
+        0.3347,
+        0.4501
+      ]
+    },
+    "midday": {
+      "source": "kloofendal_48d_partly_cloudy_puresky",
+      "title": "Kloofendal 48d Partly Cloudy (Pure Sky)",
+      "authors": [
+        "Greg Zaal",
+        "Jarod Guest"
+      ],
+      "url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+      "license": "CC0 1.0",
+      "scale": 0.72706,
+      "sunDir": [
+        0.55427,
+        0.74182,
+        0.37746
+      ],
+      "sunColor": [
+        0.9754,
+        1,
+        0.9155
+      ],
+      "sunLuminance": 38120,
+      "sunSolidAngle": 0.00007258,
+      "zenith": [
+        0.339,
+        0.3735,
+        0.4911
+      ],
+      "horizon": [
+        0.3211,
+        0.3458,
+        0.4206
+      ],
+      "irradiance": [
+        1.0502,
+        1.1032,
+        1.189
+      ]
+    },
+    "golden-hour": {
+      "source": "qwantani_late_afternoon_puresky",
+      "title": "Qwantani Late Afternoon (Pure Sky)",
+      "authors": [
+        "Greg Zaal",
+        "Jarod Guest"
+      ],
+      "url": "https://polyhaven.com/a/qwantani_late_afternoon_puresky",
+      "license": "CC0 1.0",
+      "scale": 0.91948,
+      "sunDir": [
+        0.76337,
+        0.32681,
+        0.5572
+      ],
+      "sunColor": [
+        1,
+        0.8095,
+        0.575
+      ],
+      "sunLuminance": 93380,
+      "sunSolidAngle": 0.00007117,
+      "zenith": [
+        0.1372,
+        0.1995,
+        0.3088
+      ],
+      "horizon": [
+        0.7877,
+        0.7749,
+        0.7147
+      ],
+      "irradiance": [
+        1.2879,
+        1.1727,
+        1.0732
+      ]
+    },
+    "sunset": {
+      "source": "belfast_sunset_puresky",
+      "title": "Belfast Sunset (Pure Sky)",
+      "authors": [
+        "Greg Zaal",
+        "Dimitrios Savva",
+        "Jarod Guest"
+      ],
+      "url": "https://polyhaven.com/a/belfast_sunset_puresky",
+      "license": "CC0 1.0",
+      "scale": 0.26941,
+      "sunDir": [
+        0.62577,
+        0.08301,
+        0.77558
+      ],
+      "sunColor": [
+        1,
+        0.6627,
+        0.3969
+      ],
+      "sunLuminance": 3.535,
+      "sunSolidAngle": 0.1329,
+      "zenith": [
+        0.2255,
+        0.2447,
+        0.383
+      ],
+      "horizon": [
+        1.1524,
+        0.7105,
+        0.4135
+      ],
+      "irradiance": [
+        0.2886,
+        0.2819,
+        0.3985
+      ]
+    },
+    "blue-hour": {
+      "source": "qwantani_dusk_2_puresky",
+      "title": "Qwantani Dusk 2 (Pure Sky)",
+      "authors": [
+        "Greg Zaal",
+        "Jarod Guest"
+      ],
+      "url": "https://polyhaven.com/a/qwantani_dusk_2_puresky",
+      "license": "CC0 1.0",
+      "scale": 0.31574,
+      "sunDir": [
+        0.71492,
+        0.41985,
+        0.55913
+      ],
+      "sunColor": [
+        1,
+        0.6651,
+        0.7792
+      ],
+      "sunLuminance": 0.7984,
+      "sunSolidAngle": 1.555,
+      "zenith": [
+        0.1919,
+        0.2172,
+        0.3782
+      ],
+      "horizon": [
+        0.388,
+        0.2444,
+        0.2864
+      ],
+      "irradiance": [
+        0.373,
+        0.3367,
+        0.5007
+      ]
+    },
+    "night": {
+      "source": "qwantani_night_puresky",
+      "title": "Qwantani Night (Pure Sky)",
+      "authors": [
+        "Greg Zaal",
+        "Jarod Guest"
+      ],
+      "url": "https://polyhaven.com/a/qwantani_night_puresky",
+      "license": "CC0 1.0",
+      "scale": 0.52674,
+      "sunDir": [
+        0.18849,
+        0.95455,
+        0.23087
+      ],
+      "sunColor": [
+        1,
+        0.9918,
+        0.8519
+      ],
+      "sunLuminance": 130.5,
+      "sunSolidAngle": 0.000009145,
+      "zenith": [
+        0.2564,
+        0.2368,
+        0.2424
+      ],
+      "horizon": [
+        0.847,
+        1.0992,
+        1.0998
+      ],
+      "irradiance": [
+        0.3423,
+        0.3378,
+        0.3392
+      ]
+    },
+    "overcast": {
+      "source": "kloofendal_overcast_puresky",
+      "title": "Kloofendal Overcast (Pure Sky)",
+      "authors": [
+        "Greg Zaal"
+      ],
+      "url": "https://polyhaven.com/a/kloofendal_overcast_puresky",
+      "license": "CC0 1.0",
+      "scale": 0.23806,
+      "sunDir": [
+        0.38284,
+        0.67308,
+        0.63277
+      ],
+      "sunColor": [
+        0.928,
+        0.9391,
+        1
+      ],
+      "sunLuminance": 0.4937,
+      "sunSolidAngle": 1.407,
+      "zenith": [
+        0.235,
+        0.2684,
+        0.3347
+      ],
+      "horizon": [
+        0.163,
+        0.1739,
+        0.195
+      ],
+      "irradiance": [
+        0.2828,
+        0.3069,
+        0.3615
+      ]
+    },
+    "foggy-morning": {
+      "source": "kloofendal_misty_morning_puresky",
+      "title": "Kloofendal Misty Morning (Pure Sky)",
+      "authors": [
+        "Greg Zaal"
+      ],
+      "url": "https://polyhaven.com/a/kloofendal_misty_morning_puresky",
+      "license": "CC0 1.0",
+      "scale": 0.2195,
+      "sunDir": [
+        0.13216,
+        0.99115,
+        0.01233
+      ],
+      "sunColor": [
+        0.8339,
+        0.8843,
+        1
+      ],
+      "sunLuminance": 0.2482,
+      "sunSolidAngle": 6.283,
+      "zenith": [
+        0.2266,
+        0.2618,
+        0.3284
+      ],
+      "horizon": [
+        0.1801,
+        0.1787,
+        0.1872
+      ],
+      "irradiance": [
+        0.2459,
+        0.2672,
+        0.3113
+      ]
+    }
+  },
+  "terrain": {
+    "mediterranean": {
+      "name": "Positano, Amalfi Coast",
+      "anchor": [
+        40.5985,
+        14.4825
+      ],
+      "size": 24000,
+      "nearSize": 9000,
+      "grid": 385,
+      "maxHeight": 1379,
+      "anchorDepth": 0
+    },
+    "monaco": {
+      "name": "Monaco",
+      "anchor": [
+        43.7045,
+        7.4265
+      ],
+      "size": 24000,
+      "nearSize": 9000,
+      "grid": 385,
+      "maxHeight": 1224,
+      "anchorDepth": 0
+    },
+    "tropical": {
+      "name": "Bora Bora",
+      "anchor": [
+        -16.505,
+        -151.795
+      ],
+      "size": 24000,
+      "nearSize": 9000,
+      "grid": 385,
+      "maxHeight": 577,
+      "anchorDepth": -202
+    },
+    "fjord": {
+      "name": "Geirangerfjord",
+      "anchor": [
+        62.1198,
+        7.1301
+      ],
+      "size": 20000,
+      "nearSize": 9000,
+      "grid": 385,
+      "maxHeight": 1847,
+      "anchorDepth": 0
+    },
+    "harbor": {
+      "name": "Portofino",
+      "anchor": [
+        44.2815,
+        9.2335
+      ],
+      "size": 20000,
+      "nearSize": 9000,
+      "grid": 385,
+      "maxHeight": 660,
+      "anchorDepth": 0
+    }
+  },
+  "textures": {
+    "grain": {
+      "source": "american_walnut_veneer",
+      "title": "American Walnut Veneer",
+      "authors": [
+        "Jenelle van Heerden"
+      ],
+      "url": "https://polyhaven.com/a/american_walnut_veneer",
+      "license": "CC0 1.0",
+      "scale": 1,
+      "roughnessMean": 0.556,
+      "maps": {
+        "albedo": "textures/grain-detail.webp",
+        "normal": "textures/grain-normal.webp",
+        "roughness": "textures/grain-rough.webp"
+      }
+    },
+    "floor-planks": {
+      "source": "oak_wood_planks",
+      "title": "Oak Wood Planks",
+      "authors": [
+        "Dimitrios Savva"
+      ],
+      "url": "https://polyhaven.com/a/oak_wood_planks",
+      "license": "CC0 1.0",
+      "scale": 1.2,
+      "roughnessMean": 0.442,
+      "maps": {
+        "albedo": "textures/floor-planks-detail.webp",
+        "normal": "textures/floor-planks-normal.webp",
+        "roughness": "textures/floor-planks-rough.webp"
+      }
+    },
+    "fabric": {
+      "source": "rough_linen",
+      "title": "Rough Linen",
+      "authors": [
+        "colormass",
+        "Rico Cilliers"
+      ],
+      "url": "https://polyhaven.com/a/rough_linen",
+      "license": "CC0 1.0",
+      "scale": 0.271,
+      "roughnessMean": 0.718,
+      "maps": {
+        "albedo": "textures/fabric-detail.webp",
+        "normal": "textures/fabric-normal.webp",
+        "roughness": "textures/fabric-rough.webp"
+      }
+    },
+    "leather": {
+      "source": "leather_white",
+      "title": "Leather White",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "url": "https://polyhaven.com/a/leather_white",
+      "license": "CC0 1.0",
+      "scale": 0.3,
+      "roughnessMean": 0.618,
+      "maps": {
+        "albedo": "textures/leather-detail.webp",
+        "normal": "textures/leather-normal.webp",
+        "roughness": "textures/leather-rough.webp"
+      }
+    },
+    "marble": {
+      "source": "marble_01",
+      "title": "Marble 01",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "url": "https://polyhaven.com/a/marble_01",
+      "license": "CC0 1.0",
+      "scale": 1.5,
+      "roughnessMean": 0.506,
+      "maps": {
+        "albedo": "textures/marble-detail.webp",
+        "normal": "textures/marble-normal.webp",
+        "roughness": "textures/marble-rough.webp"
+      }
+    }
+  },
+  "models": {
+    "armchair": {
+      "source": "modern_arm_chair_01",
+      "title": "Modern Arm Chair 01",
+      "authors": [
+        "Vibrant Nordic"
+      ],
+      "url": "https://polyhaven.com/a/modern_arm_chair_01",
+      "license": "CC0 1.0",
+      "file": "models/armchair.glb",
+      "size": [
+        0.8203,
+        1.0229,
+        0.9866
+      ],
+      "min": [
+        -0.4068,
+        0.0004,
+        -0.5755
+      ],
+      "triangles": 8916,
+      "bytes": 378972
+    },
+    "lounge-chair": {
+      "source": "mid_century_lounge_chair",
+      "title": "Mid Century Lounge Chair",
+      "authors": [
+        "Kuutti Siitonen"
+      ],
+      "url": "https://polyhaven.com/a/mid_century_lounge_chair",
+      "license": "CC0 1.0",
+      "file": "models/lounge-chair.glb",
+      "size": [
+        1.0086,
+        1.1691,
+        1.1903
+      ],
+      "min": [
+        -0.5043,
+        0,
+        -0.6614
+      ],
+      "triangles": 6148,
+      "bytes": 339168
+    },
+    "coffee-table": {
+      "source": "coffee_table_round_01",
+      "title": "Coffee Table Round 01",
+      "authors": [
+        "Ulan Cabanilla"
+      ],
+      "url": "https://polyhaven.com/a/coffee_table_round_01",
+      "license": "CC0 1.0",
+      "file": "models/coffee-table.glb",
+      "size": [
+        1.3013,
+        0.491,
+        1.3013
+      ],
+      "min": [
+        -0.6507,
+        -0.0014,
+        -0.6507
+      ],
+      "triangles": 4044,
+      "bytes": 221712
+    },
+    "dining-chair": {
+      "source": "dining_chair_02",
+      "title": "Dining Chair 02",
+      "authors": [
+        "James Ray Cock"
+      ],
+      "url": "https://polyhaven.com/a/dining_chair_02",
+      "license": "CC0 1.0",
+      "file": "models/dining-chair.glb",
+      "size": [
+        0.4336,
+        0.9728,
+        0.5764
+      ],
+      "min": [
+        -0.2168,
+        0.0018,
+        -0.331
+      ],
+      "triangles": 6999,
+      "bytes": 237972
+    },
+    "plant-large": {
+      "source": "potted_plant_02",
+      "title": "Potted Plant 02",
+      "authors": [
+        "Rico Cilliers"
+      ],
+      "url": "https://polyhaven.com/a/potted_plant_02",
+      "license": "CC0 1.0",
+      "file": "models/plant-large.glb",
+      "size": [
+        0.7009,
+        0.8401,
+        0.6561
+      ],
+      "min": [
+        -0.3964,
+        0.0001,
+        -0.4203
+      ],
+      "triangles": 13964,
+      "bytes": 603704
+    },
+    "plant-small": {
+      "source": "potted_plant_04",
+      "title": "Potted Plant 04",
+      "authors": [
+        "James Ray Cock"
+      ],
+      "url": "https://polyhaven.com/a/potted_plant_04",
+      "license": "CC0 1.0",
+      "file": "models/plant-small.glb",
+      "size": [
+        0.1679,
+        0.2672,
+        0.1848
+      ],
+      "min": [
+        -0.0839,
+        0.0004,
+        -0.0839
+      ],
+      "triangles": 6100,
+      "bytes": 191564
+    },
+    "vase-tall": {
+      "source": "ceramic_vase_01",
+      "title": "Ceramic Vase 01",
+      "authors": [
+        "James Ray Cock"
+      ],
+      "url": "https://polyhaven.com/a/ceramic_vase_01",
+      "license": "CC0 1.0",
+      "file": "models/vase-tall.glb",
+      "size": [
+        0.2036,
+        0.4002,
+        0.2031
+      ],
+      "min": [
+        -0.1018,
+        0.0013,
+        -0.1013
+      ],
+      "triangles": 3518,
+      "bytes": 58264
+    },
+    "vase-round": {
+      "source": "ceramic_vase_02",
+      "title": "Ceramic Vase 02",
+      "authors": [
+        "James Ray Cock"
+      ],
+      "url": "https://polyhaven.com/a/ceramic_vase_02",
+      "license": "CC0 1.0",
+      "file": "models/vase-round.glb",
+      "size": [
+        0.2184,
+        0.3091,
+        0.2184
+      ],
+      "min": [
+        -0.1092,
+        0.0011,
+        -0.1092
+      ],
+      "triangles": 4566,
+      "bytes": 115312
+    },
+    "vase-jug": {
+      "source": "ceramic_vase_04",
+      "title": "Ceramic Vase 04",
+      "authors": [
+        "James Ray Cock"
+      ],
+      "url": "https://polyhaven.com/a/ceramic_vase_04",
+      "license": "CC0 1.0",
+      "file": "models/vase-jug.glb",
+      "size": [
+        0.1811,
+        0.3419,
+        0.1811
+      ],
+      "min": [
+        -0.0906,
+        0.0005,
+        -0.0906
+      ],
+      "triangles": 3605,
+      "bytes": 83816
+    },
+    "sculpture": {
+      "source": "bronze_whale_statue",
+      "title": "Bronze Whale Statue",
+      "authors": [
+        "Tina"
+      ],
+      "url": "https://polyhaven.com/a/bronze_whale_statue",
+      "license": "CC0 1.0",
+      "file": "models/sculpture.glb",
+      "size": [
+        0.932,
+        1.0729,
+        1.3659
+      ],
+      "min": [
+        -0.5079,
+        -0.0001,
+        -0.8165
+      ],
+      "triangles": 3816,
+      "bytes": 145496
+    },
+    "cabinet": {
+      "source": "modern_wooden_cabinet",
+      "title": "Modern Wooden Cabinet",
+      "authors": [
+        "Patrik Pangerl"
+      ],
+      "url": "https://polyhaven.com/a/modern_wooden_cabinet",
+      "license": "CC0 1.0",
+      "file": "models/cabinet.glb",
+      "size": [
+        2.44,
+        0.6801,
+        0.52
+      ],
+      "min": [
+        -1.22,
+        0,
+        -0.27
+      ],
+      "triangles": 13118,
+      "bytes": 441384
+    },
+    "pendant": {
+      "source": "modern_ceiling_lamp_01",
+      "title": "Modern Ceiling Lamp 01",
+      "authors": [
+        "James Ray Cock"
+      ],
+      "url": "https://polyhaven.com/a/modern_ceiling_lamp_01",
+      "license": "CC0 1.0",
+      "file": "models/pendant.glb",
+      "size": [
+        0.4316,
+        0.9512,
+        0.4317
+      ],
+      "min": [
+        -0.2158,
+        0.2214,
+        -0.2143
+      ],
+      "triangles": 3139,
+      "bytes": 78856
+    },
+    "shell": {
+      "source": "lambis_shell",
+      "title": "Lambis Shell",
+      "authors": [
+        "Kuutti Siitonen"
+      ],
+      "url": "https://polyhaven.com/a/lambis_shell",
+      "license": "CC0 1.0",
+      "file": "models/shell.glb",
+      "size": [
+        0.1395,
+        0.0465,
+        0.0744
+      ],
+      "min": [
+        -0.0717,
+        0,
+        -0.0336
+      ],
+      "triangles": 4000,
+      "bytes": 181544
+    }
+  }
+}

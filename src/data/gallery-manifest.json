@@ -1,0 +1,364 @@
+{
+  "g60": [
+    {
+      "id": "hero",
+      "kind": "exterior",
+      "src": "/assets/gallery/g60-1.webp",
+      "srcSmall": "/assets/gallery/g60-1-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA G60 — three-quarter view at golden hour off the Amalfi Coast. Real-time render.",
+      "caption": "Three-quarter view at golden hour off the Amalfi Coast"
+    },
+    {
+      "id": "aerial",
+      "kind": "exterior",
+      "src": "/assets/gallery/g60-2.webp",
+      "srcSmall": "/assets/gallery/g60-2-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA G60 — aerial view of the decks at midday, Bora Bora lagoon. Real-time render.",
+      "caption": "Aerial view of the decks at midday, Bora Bora lagoon"
+    },
+    {
+      "id": "stern",
+      "kind": "exterior",
+      "src": "/assets/gallery/g60-3.webp",
+      "srcSmall": "/assets/gallery/g60-3-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA G60 — stern and swim platform at sunset on the open sea. Real-time render.",
+      "caption": "Stern and swim platform at sunset on the open sea"
+    },
+    {
+      "id": "bow",
+      "kind": "exterior",
+      "src": "/assets/gallery/g60-4.webp",
+      "srcSmall": "/assets/gallery/g60-4-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA G60 — bow view at midday off Monaco. Real-time render.",
+      "caption": "Bow view at midday off Monaco"
+    },
+    {
+      "id": "salon",
+      "kind": "interior",
+      "src": "/assets/gallery/g60-5.webp",
+      "srcSmall": "/assets/gallery/g60-5-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA G60 — main salon with grand piano and bar. Real-time render.",
+      "caption": "Main salon with grand piano and bar"
+    },
+    {
+      "id": "owner",
+      "kind": "interior",
+      "src": "/assets/gallery/g60-6.webp",
+      "srcSmall": "/assets/gallery/g60-6-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA G60 — owner’s apartment. Real-time render.",
+      "caption": "Owner’s apartment"
+    }
+  ],
+  "s18": [
+    {
+      "id": "hero",
+      "kind": "exterior",
+      "src": "/assets/gallery/s18-1.webp",
+      "srcSmall": "/assets/gallery/s18-1-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA S18 — three-quarter view at golden hour off the Amalfi Coast. Real-time render.",
+      "caption": "Three-quarter view at golden hour off the Amalfi Coast"
+    },
+    {
+      "id": "aerial",
+      "kind": "exterior",
+      "src": "/assets/gallery/s18-2.webp",
+      "srcSmall": "/assets/gallery/s18-2-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA S18 — aerial view of the decks at midday, Bora Bora lagoon. Real-time render.",
+      "caption": "Aerial view of the decks at midday, Bora Bora lagoon"
+    },
+    {
+      "id": "stern",
+      "kind": "exterior",
+      "src": "/assets/gallery/s18-3.webp",
+      "srcSmall": "/assets/gallery/s18-3-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA S18 — stern and swim platform at sunset on the open sea. Real-time render.",
+      "caption": "Stern and swim platform at sunset on the open sea"
+    },
+    {
+      "id": "bow",
+      "kind": "exterior",
+      "src": "/assets/gallery/s18-4.webp",
+      "srcSmall": "/assets/gallery/s18-4-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA S18 — bow view at midday off Monaco. Real-time render.",
+      "caption": "Bow view at midday off Monaco"
+    },
+    {
+      "id": "stateroom",
+      "kind": "interior",
+      "src": "/assets/gallery/s18-5.webp",
+      "srcSmall": "/assets/gallery/s18-5-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA S18 — owner’s stateroom. Real-time render.",
+      "caption": "Owner’s stateroom"
+    }
+  ],
+  "c24": [
+    {
+      "id": "hero",
+      "kind": "exterior",
+      "src": "/assets/gallery/c24-1.webp",
+      "srcSmall": "/assets/gallery/c24-1-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA C24 — three-quarter view at golden hour off the Amalfi Coast. Real-time render.",
+      "caption": "Three-quarter view at golden hour off the Amalfi Coast"
+    },
+    {
+      "id": "aerial",
+      "kind": "exterior",
+      "src": "/assets/gallery/c24-2.webp",
+      "srcSmall": "/assets/gallery/c24-2-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA C24 — aerial view of the decks at midday, Bora Bora lagoon. Real-time render.",
+      "caption": "Aerial view of the decks at midday, Bora Bora lagoon"
+    },
+    {
+      "id": "stern",
+      "kind": "exterior",
+      "src": "/assets/gallery/c24-3.webp",
+      "srcSmall": "/assets/gallery/c24-3-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA C24 — stern and swim platform at sunset on the open sea. Real-time render.",
+      "caption": "Stern and swim platform at sunset on the open sea"
+    },
+    {
+      "id": "bow",
+      "kind": "exterior",
+      "src": "/assets/gallery/c24-4.webp",
+      "srcSmall": "/assets/gallery/c24-4-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA C24 — bow view at midday off Monaco. Real-time render.",
+      "caption": "Bow view at midday off Monaco"
+    },
+    {
+      "id": "salon",
+      "kind": "interior",
+      "src": "/assets/gallery/c24-5.webp",
+      "srcSmall": "/assets/gallery/c24-5-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA C24 — main salon with panoramic glazing. Real-time render.",
+      "caption": "Main salon with panoramic glazing"
+    },
+    {
+      "id": "master",
+      "kind": "interior",
+      "src": "/assets/gallery/c24-6.webp",
+      "srcSmall": "/assets/gallery/c24-6-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA C24 — owner’s stateroom. Real-time render.",
+      "caption": "Owner’s stateroom"
+    }
+  ],
+  "m32": [
+    {
+      "id": "hero",
+      "kind": "exterior",
+      "src": "/assets/gallery/m32-1.webp",
+      "srcSmall": "/assets/gallery/m32-1-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA M32 — three-quarter view at golden hour off the Amalfi Coast. Real-time render.",
+      "caption": "Three-quarter view at golden hour off the Amalfi Coast"
+    },
+    {
+      "id": "aerial",
+      "kind": "exterior",
+      "src": "/assets/gallery/m32-2.webp",
+      "srcSmall": "/assets/gallery/m32-2-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA M32 — aerial view of the decks at midday, Bora Bora lagoon. Real-time render.",
+      "caption": "Aerial view of the decks at midday, Bora Bora lagoon"
+    },
+    {
+      "id": "stern",
+      "kind": "exterior",
+      "src": "/assets/gallery/m32-3.webp",
+      "srcSmall": "/assets/gallery/m32-3-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA M32 — stern and swim platform at sunset on the open sea. Real-time render.",
+      "caption": "Stern and swim platform at sunset on the open sea"
+    },
+    {
+      "id": "bow",
+      "kind": "exterior",
+      "src": "/assets/gallery/m32-4.webp",
+      "srcSmall": "/assets/gallery/m32-4-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA M32 — bow view at midday off Monaco. Real-time render.",
+      "caption": "Bow view at midday off Monaco"
+    },
+    {
+      "id": "salon",
+      "kind": "interior",
+      "src": "/assets/gallery/m32-5.webp",
+      "srcSmall": "/assets/gallery/m32-5-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA M32 — main salon. Real-time render.",
+      "caption": "Main salon"
+    },
+    {
+      "id": "owner",
+      "kind": "interior",
+      "src": "/assets/gallery/m32-6.webp",
+      "srcSmall": "/assets/gallery/m32-6-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA M32 — owner’s suite. Real-time render.",
+      "caption": "Owner’s suite"
+    }
+  ],
+  "e42": [
+    {
+      "id": "hero",
+      "kind": "exterior",
+      "src": "/assets/gallery/e42-1.webp",
+      "srcSmall": "/assets/gallery/e42-1-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA E42 — three-quarter view at golden hour off the Amalfi Coast. Real-time render.",
+      "caption": "Three-quarter view at golden hour off the Amalfi Coast"
+    },
+    {
+      "id": "aerial",
+      "kind": "exterior",
+      "src": "/assets/gallery/e42-2.webp",
+      "srcSmall": "/assets/gallery/e42-2-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA E42 — aerial view of the decks at midday, Bora Bora lagoon. Real-time render.",
+      "caption": "Aerial view of the decks at midday, Bora Bora lagoon"
+    },
+    {
+      "id": "stern",
+      "kind": "exterior",
+      "src": "/assets/gallery/e42-3.webp",
+      "srcSmall": "/assets/gallery/e42-3-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA E42 — stern and swim platform at sunset on the open sea. Real-time render.",
+      "caption": "Stern and swim platform at sunset on the open sea"
+    },
+    {
+      "id": "bow",
+      "kind": "exterior",
+      "src": "/assets/gallery/e42-4.webp",
+      "srcSmall": "/assets/gallery/e42-4-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA E42 — bow view at midday off Monaco. Real-time render.",
+      "caption": "Bow view at midday off Monaco"
+    },
+    {
+      "id": "salon",
+      "kind": "interior",
+      "src": "/assets/gallery/e42-5.webp",
+      "srcSmall": "/assets/gallery/e42-5-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA E42 — main salon. Real-time render.",
+      "caption": "Main salon"
+    },
+    {
+      "id": "owner",
+      "kind": "interior",
+      "src": "/assets/gallery/e42-6.webp",
+      "srcSmall": "/assets/gallery/e42-6-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA E42 — owner’s suite. Real-time render.",
+      "caption": "Owner’s suite"
+    }
+  ],
+  "x85": [
+    {
+      "id": "hero",
+      "kind": "exterior",
+      "src": "/assets/gallery/x85-1.webp",
+      "srcSmall": "/assets/gallery/x85-1-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA X85 — three-quarter view at golden hour off the Amalfi Coast. Real-time render.",
+      "caption": "Three-quarter view at golden hour off the Amalfi Coast"
+    },
+    {
+      "id": "aerial",
+      "kind": "exterior",
+      "src": "/assets/gallery/x85-2.webp",
+      "srcSmall": "/assets/gallery/x85-2-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA X85 — aerial view of the decks at midday, Bora Bora lagoon. Real-time render.",
+      "caption": "Aerial view of the decks at midday, Bora Bora lagoon"
+    },
+    {
+      "id": "stern",
+      "kind": "exterior",
+      "src": "/assets/gallery/x85-3.webp",
+      "srcSmall": "/assets/gallery/x85-3-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA X85 — stern and swim platform at sunset on the open sea. Real-time render.",
+      "caption": "Stern and swim platform at sunset on the open sea"
+    },
+    {
+      "id": "bow",
+      "kind": "exterior",
+      "src": "/assets/gallery/x85-4.webp",
+      "srcSmall": "/assets/gallery/x85-4-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA X85 — bow view at midday off Monaco. Real-time render.",
+      "caption": "Bow view at midday off Monaco"
+    },
+    {
+      "id": "salon",
+      "kind": "interior",
+      "src": "/assets/gallery/x85-5.webp",
+      "srcSmall": "/assets/gallery/x85-5-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA X85 — main salon. Real-time render.",
+      "caption": "Main salon"
+    },
+    {
+      "id": "pres",
+      "kind": "interior",
+      "src": "/assets/gallery/x85-6.webp",
+      "srcSmall": "/assets/gallery/x85-6-sm.webp",
+      "width": 1600,
+      "height": 900,
+      "alt": "VELORA X85 — presidential suite. Real-time render.",
+      "caption": "Presidential suite"
+    }
+  ]
+}

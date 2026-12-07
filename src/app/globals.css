@@ -1,0 +1,261 @@
+@import 'tailwindcss';
+
+/*
+ * VELORA design system
+ * Deep ocean navy · warm ivory · champagne gold · natural teak ·
+ * brushed metal · desaturated turquoise.
+ */
+@theme {
+  --color-navy-950: #050d16;
+  --color-navy-900: #091622;
+  --color-navy-850: #0c1c2b;
+  --color-navy-800: #102335;
+  --color-navy-700: #18324a;
+  --color-navy-600: #234561;
+  --color-navy-500: #36597a;
+  --color-navy-400: #5a7a98;
+
+  --color-ivory-50: #fcfaf5;
+  --color-ivory-100: #f6f1e6;
+  --color-ivory-200: #ece4d3;
+  --color-ivory-300: #dcd1ba;
+  --color-ivory-400: #c4b79c;
+
+  --color-champagne-200: #efe2c2;
+  --color-champagne-300: #e3cf9f;
+  --color-champagne-400: #d4ba83;
+  --color-champagne-500: #c2a063;
+  --color-champagne-600: #a3834a;
+  --color-champagne-700: #7f663a;
+
+  --color-teak-300: #c79a6b;
+  --color-teak-400: #a9744a;
+  --color-teak-500: #8c5a33;
+  --color-teak-600: #6e4425;
+
+  --color-steel-200: #dde0e3;
+  --color-steel-300: #c3c8cd;
+  --color-steel-400: #a2a9b0;
+  --color-steel-500: #7c848c;
+
+  --color-sea-200: #c9dfdc;
+  --color-sea-300: #a5c8c4;
+  --color-sea-400: #7eaba7;
+  --color-sea-500: #5d8f8b;
+  --color-sea-600: #45706d;
+
+  --font-display: var(--font-cormorant), 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-sans: var(--font-manrope), 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --tracking-label: 0.22em;
+  --ease-velora: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --breakpoint-3xl: 112rem;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --header-height: 4.5rem;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    scroll-behavior: auto;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: var(--color-ivory-50);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-navy-900);
+    background-color: var(--color-ivory-50);
+    overflow-x: clip;
+    min-height: 100dvh;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-champagne-500);
+    outline-offset: 3px;
+  }
+
+  /* Choice chips hide their native input: show its keyboard focus on the label. */
+  label:has(> input.sr-only:focus-visible) {
+    outline: 2px solid var(--color-champagne-500);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background-color: var(--color-champagne-300);
+    color: var(--color-navy-950);
+  }
+
+  /* Lenis smooth scroll integration. */
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+  .lenis.lenis-stopped {
+    overflow: clip;
+  }
+
+  dialog::backdrop {
+    background: rgb(5 13 22 / 0.72);
+    backdrop-filter: blur(2px);
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+  }
+}
+
+@layer components {
+  .eyebrow {
+    font-family: var(--font-sans);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+  }
+
+  .hairline {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--color-champagne-500), transparent);
+  }
+
+  .container-velora {
+    width: 100%;
+    max-width: 92rem;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 4vw, 3.5rem);
+  }
+
+  .prose-velora p {
+    line-height: 1.75;
+    margin-block: 0 1.15em;
+  }
+
+  .field-label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .field-input {
+    width: 100%;
+    border: 1px solid var(--color-ivory-300);
+    background: white;
+    padding: 0.8rem 0.95rem;
+    font-size: 0.95rem;
+    color: var(--color-navy-900);
+    border-radius: 2px;
+    transition: border-color 0.2s;
+  }
+  .field-input:hover {
+    border-color: var(--color-ivory-400);
+  }
+  .field-input:focus-visible {
+    outline: 2px solid var(--color-champagne-500);
+    outline-offset: 1px;
+    border-color: var(--color-champagne-500);
+  }
+  .field-input[aria-invalid='true'] {
+    border-color: #a23b3b;
+  }
+
+  .range-velora {
+    appearance: none;
+    width: 100%;
+    height: 2px;
+    background: var(--color-navy-500);
+    border-radius: 1px;
+  }
+  .range-velora::-webkit-slider-thumb {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--color-champagne-400);
+    border: 2px solid var(--color-navy-900);
+    cursor: pointer;
+  }
+  .range-velora::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--color-champagne-400);
+    border: 2px solid var(--color-navy-900);
+    cursor: pointer;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .text-pretty {
+    text-wrap: pretty;
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-navy-500) transparent;
+  }
+  .safe-bottom {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+  .no-touch-callout {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+  body {
+    background: white !important;
+    color: black !important;
+  }
+  .print-hidden {
+    display: none !important;
+  }
+  .print-break {
+    break-before: page;
+  }
+  .print-avoid-break {
+    break-inside: avoid;
+  }
+}
