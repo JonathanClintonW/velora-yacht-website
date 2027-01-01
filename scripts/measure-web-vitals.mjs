@@ -100,7 +100,8 @@ const median = (values) => {
 
 async function main() {
   await waitForServer();
-  const browser = await chromium.launch();
+  // CHROME_PATH runs an installed Chrome instead of Playwright's bundled Chromium.
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
   const rows = [];
   for (const page of PAGES) {
     const samples = [];

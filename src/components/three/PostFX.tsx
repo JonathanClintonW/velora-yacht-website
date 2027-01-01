@@ -5,7 +5,7 @@
  * lighting, vignette, SMAA and optional depth of field for photography.
  */
 import { useThree } from '@react-three/fiber';
-import { Bloom, DepthOfField, EffectComposer, N8AO, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
+import { Bloom, BrightnessContrast, DepthOfField, EffectComposer, HueSaturation, N8AO, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import { useCallback, useEffect } from 'react';
 import * as THREE from 'three';
@@ -37,7 +37,7 @@ export default function PostFX({ depthOfField = null, bloomIntensity = 0.55, aoR
     // The composer applies tone mapping in its final pass.
     gl.toneMapping = THREE.NoToneMapping;
     return () => {
-      gl.toneMapping = prev === THREE.NoToneMapping ? THREE.ACESFilmicToneMapping : prev;
+      gl.toneMapping = prev === THREE.NoToneMapping ? THREE.AgXToneMapping : prev;
     };
   }, [gl, enabled]);
 
@@ -73,7 +73,10 @@ export default function PostFX({ depthOfField = null, bloomIntensity = 0.55, aoR
       <>{full ? <Bloom mipmapBlur intensity={bloomIntensity} luminanceThreshold={1.05} luminanceSmoothing={0.25} radius={0.65} /> : null}</>
       <>{depthOfField ? <DepthOfField worldFocusDistance={depthOfField.distance} worldFocusRange={depthOfField.range} bokehScale={depthOfField.bokehScale} /> : null}</>
       <Vignette offset={0.32} darkness={0.42} />
-      <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+      <ToneMapping mode={ToneMappingMode.AGX} />
+      {/* AgX keeps highlights natural but flattens mid-tones: a light photographic grade restores them. */}
+      <BrightnessContrast contrast={0.07} />
+      <HueSaturation saturation={0.12} />
       <>{quality.antialias ? <SMAA /> : null}</>
     </EffectComposer>
   );

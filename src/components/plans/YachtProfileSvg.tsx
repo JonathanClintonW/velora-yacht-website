@@ -16,6 +16,13 @@ export interface YachtProfileSvgProps {
   showWater?: boolean;
   /** Anchor all profiles at the same stern position when comparing scale. */
   align?: 'center' | 'stern';
+  /**
+   * With `scaleLength`: crop the drawing's height to this yacht instead of a
+   * fixed band. The width still follows `scaleLength`, so drawings rendered at
+   * the same width keep a shared scale, but small yachts no longer sit in a
+   * tall empty frame.
+   */
+  fitHeight?: boolean;
 }
 
 const TONES = {
@@ -26,7 +33,7 @@ const TONES = {
 const path = (pts: readonly Vec2[], close = true) =>
   pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(3)} ${(-p[1]).toFixed(3)}`).join(' ') + (close ? ' Z' : '');
 
-export default function YachtProfileSvg({ yacht, tone = 'light', scaleLength, className, title, showWater = true, align = 'center' }: YachtProfileSvgProps) {
+export default function YachtProfileSvg({ yacht, tone = 'light', scaleLength, className, title, showWater = true, align = 'center', fitHeight = false }: YachtProfileSvgProps) {
   const c = TONES[tone];
   const hull = yacht.hull;
   const prof = hull.profile(72);
@@ -36,9 +43,11 @@ export default function YachtProfileSvg({ yacht, tone = 'light', scaleLength, cl
   const left = align === 'stern' ? x0 - 2 : (x0 + x1) / 2 - span / 2;
   const top = -(yMax + 2.5);
   const height = yMax - yMin + 4.5;
-  // Height shown is constant relative to the span so comparisons share scale.
-  const vbHeight = scaleLength ? Math.max(height, scaleLength * 0.32) : height;
-  const vbTop = scaleLength ? -(vbHeight - (yMin < 0 ? -yMin + 1.5 : 1.5)) : top;
+  // Height shown is constant relative to the span so comparisons share scale,
+  // unless the drawing is cropped to the yacht (same scale, tighter frame).
+  const fit = Boolean(scaleLength) && fitHeight;
+  const vbHeight = fit ? yMax - yMin + 2.5 : scaleLength ? Math.max(height, scaleLength * 0.32) : height;
+  const vbTop = fit ? -(yMax + 1.2) : scaleLength ? -(vbHeight - (yMin < 0 ? -yMin + 1.5 : 1.5)) : top;
 
   const blocks: { x: number; y: number; w: number; h: number; enclosed: boolean }[] = [];
   const bands: { x: number; y: number; w: number; h: number }[] = [];

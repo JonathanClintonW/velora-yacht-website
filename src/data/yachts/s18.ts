@@ -67,6 +67,6 @@ export const s18: YachtDefinition = {
     bootstripe: { y: 0.22, height: 0.12 },
     sprayRails: [0.22, 0.31],
   },
-  exterior: { railing: 'stanchion', glassBands: true, sprayRails: true, hullWindows: true, overhang: 0.3, domes: 0 },
+  exterior: { railing: 'stanchion', glassBands: true, sprayRails: true, hullWindows: true, overhang: 0.3, domes: 0, frontRake: 0, fascia: 0.14, hullWindowStyle: 'swept' },
   defaultCollection: 'contemporary-minimalism',
 };

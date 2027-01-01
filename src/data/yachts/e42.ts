@@ -66,6 +66,6 @@ export const e42: YachtDefinition = {
     bowFullness: 0.65,
     bootstripe: { y: 0.32, height: 0.2 },
   },
-  exterior: { railing: 'solid', glassBands: true, sprayRails: false, hullWindows: true, overhang: 0.5, domes: 3 },
+  exterior: { railing: 'solid', glassBands: true, sprayRails: false, hullWindows: true, overhang: 0.5, domes: 3, frontRake: -14, fascia: 0.3, hullWindowStyle: 'rect' },
   defaultCollection: 'modern-scandinavian',
 };

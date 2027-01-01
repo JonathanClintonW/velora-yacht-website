@@ -97,11 +97,11 @@ export const SLOT_DEFINITIONS: SlotDefinition[] = [
     label: 'Window tint',
     group: 'exterior',
     options: [
-      { id: 'smoke', label: 'Smoke', swatch: '#151a20', color: '#5d6974', roughness: 0.04, metalness: 0.85, opacity: 0.35 },
-      { id: 'bronze', label: 'Bronze', swatch: '#3a2a1b', color: '#7a6247', roughness: 0.04, metalness: 0.85, opacity: 0.35 },
-      { id: 'ocean', label: 'Ocean Blue', swatch: '#14324a', color: '#4f6f8a', roughness: 0.04, metalness: 0.85, opacity: 0.35 },
-      { id: 'mirror', label: 'Mirror Silver', swatch: '#7c8691', color: '#9aa4ae', roughness: 0.02, metalness: 0.95, opacity: 0.28 },
-      { id: 'emerald', label: 'Emerald', swatch: '#173129', color: '#4f6f63', roughness: 0.04, metalness: 0.85, opacity: 0.35 },
+      { id: 'smoke', label: 'Smoke', swatch: '#151a20', color: '#0c1015', roughness: 0.03, metalness: 0.12, opacity: 0.35 },
+      { id: 'bronze', label: 'Bronze', swatch: '#3a2a1b', color: '#17110c', roughness: 0.03, metalness: 0.14, opacity: 0.35 },
+      { id: 'ocean', label: 'Ocean Blue', swatch: '#14324a', color: '#0b1c2a', roughness: 0.03, metalness: 0.18, opacity: 0.35 },
+      { id: 'mirror', label: 'Mirror Silver', swatch: '#7c8691', color: '#8d98a3', roughness: 0.02, metalness: 0.92, opacity: 0.28 },
+      { id: 'emerald', label: 'Emerald', swatch: '#173129', color: '#0c1a15', roughness: 0.03, metalness: 0.16, opacity: 0.35 },
     ],
   },
   {

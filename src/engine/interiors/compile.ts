@@ -19,6 +19,7 @@ import {
   clipPolygonConvex,
   distanceToSegment,
   ensureCCW,
+  insetConvex,
   lerp,
   pointInPolygon,
   polygonArea,
@@ -36,6 +37,7 @@ import type {
   CompiledRoom,
   CompiledStair,
   CompiledYacht,
+  DeckFacade,
   FurnitureType,
   HullWindow,
   Interactable,
@@ -105,9 +107,64 @@ export function slabOutline(def: Extract<DeckOutlineDef, { kind: 'slab' }>, reso
   return ensureCCW(simplifyPolygon([...half, ...port], 1e-4));
 }
 
+/**
+ * Convex plan outline that lies inside the hull at height y. Near the keel the
+ * forefoot's waterlines are hollow (a fine entry), so the convex hull of the
+ * level line would bulge outside the shell. Instead the outline follows the
+ * level line from its widest point while it stays convex, and where it turns
+ * hollow it continues the last edge to the centreline: for a hollow curve that
+ * extension lies inside it. The same is done aft toward the transom.
+ */
+export function inscribedOutline(hull: HullModel, y: number, inset: number): Vec2[] {
+  const line = hull.levelLine(y);
+  if (line.length < 3) return [];
+  let iMax = 0;
+  for (let i = 1; i < line.length; i++) if (line[i]![1] > line[iMax]![1]) iMax = i;
+  const walk = (step: 1 | -1): Vec2[] => {
+    const chain: Vec2[] = [line[iMax]!];
+    let slope = 0;
+    for (let i = iMax + step; i >= 0 && i < line.length; i += step) {
+      const p = chain[chain.length - 1]!;
+      const q = line[i]!;
+      const dx = (q[0] - p[0]) * step;
+      if (dx < 1e-6) continue;
+      const s = (q[1] - p[1]) / dx;
+      if (s <= slope + 1e-9) {
+        chain.push(q);
+        slope = s;
+      } else {
+        if (slope < 0) chain.push([p[0] - (p[1] / slope) * step, 0]);
+        break;
+      }
+    }
+    return chain;
+  };
+  const fwd = walk(1);
+  const aft = walk(-1);
+  const starboard = [...aft.reverse(), ...fwd.slice(1)];
+  const port = starboard
+    .slice(1, -1)
+    .reverse()
+    .filter((p) => p[1] > 1e-4)
+    .map(([x, z]) => [x, -z] as Vec2);
+  const poly = ensureCCW([...starboard, ...port]);
+  return inset > 0 ? insetConvex(poly, inset) : poly;
+}
+
 export function deckOutline(hull: HullModel, deck: DeckDef): Vec2[] {
   const o = deck.outline;
-  if (o.kind === 'hull') return hull.outline(deck.floorY + (o.sampleAbove ?? 0.05), o.inset ?? 0.15);
+  if (o.kind === 'hull') {
+    const outline = hull.outline(deck.floorY + (o.sampleAbove ?? 0.05), o.inset ?? 0.15);
+    // The hull narrows toward the keel: a deck sampled above its floor must not
+    // reach outside the hull at floor level (rooms would poke through the shell,
+    // and the sea would be seen in their corners).
+    const atFloor = inscribedOutline(hull, deck.floorY + 0.02, 0.06);
+    if (atFloor.length >= 3) {
+      const clipped = clipPolygonConvex(outline, atFloor);
+      if (clipped.length >= 3) return ensureCCW(clipped);
+    }
+    return outline;
+  }
   return slabOutline(o);
 }
 
@@ -657,11 +714,94 @@ function resolveSpawn(room: CompiledRoom, deck: CompiledDeck, holes: PlanRect[])
 }
 
 
+/** Glazing that belongs to the hull rather than to the superstructure. */
+const HULL_GLAZING = new Set<Glazing>(['hull', 'porthole', 'underwater']);
+/** Half the exterior wall thickness: the outer face of an exterior wall (architecture EXT_WALL / 2). */
+export const FACADE_FACE = 0.08;
+
+/**
+ * Exterior facade. Marks the walls between an enclosed room and the outside,
+ * gives the deck one continuous glazing band (from the lowest sill to the
+ * highest head of its exterior windows, so the dark bands line up across the
+ * whole superstructure as they do on real yachts, glass over structure where
+ * there is no window behind) and rakes forward-facing walls where the design
+ * calls for it and there is deck in front to carry the plinth.
+ */
+function computeFacade(deck: CompiledDeck, hull: HullModel, rakeDeg: number): void {
+  const rooms = new Map(deck.rooms.map((r) => [r.id, r]));
+  const hullDeck = deck.def.outline.kind === 'hull';
+  const exterior: WallSegment[] = [];
+  let bottom = Infinity;
+  let top = -Infinity;
+  let ceiling = Infinity;
+  for (const seg of deck.walls) {
+    delete seg.facade;
+    if (seg.kind !== 'wall') continue;
+    const left = seg.left ? rooms.get(seg.left) : undefined;
+    const right = seg.right ? rooms.get(seg.right) : undefined;
+    const leftIn = Boolean(left?.enclosed);
+    if (leftIn === Boolean(right?.enclosed)) continue;
+    const inside = leftIn ? left! : right!;
+    const outsideRoom = leftIn ? right : left;
+    if (hullDeck && !outsideRoom) {
+      // Walls against the hull side are only seen from outside where they rise clear of the sheer.
+      const mid = pointOnSegment(seg, seg.length / 2);
+      if (deck.floorY + seg.height < hull.sheerAtX(mid[0]) + 0.3) continue;
+    }
+    seg.facade = { outward: leftIn ? -1 : 1, rake: 0 };
+    exterior.push(seg);
+    ceiling = Math.min(ceiling, inside.ceilingY - inside.floorY);
+    for (const o of seg.openings) {
+      if (o.kind !== 'window' || (o.glazing && HULL_GLAZING.has(o.glazing))) continue;
+      bottom = Math.min(bottom, o.sill);
+      top = Math.max(top, o.head);
+    }
+  }
+  if (!Number.isFinite(bottom) || !exterior.length) {
+    for (const seg of exterior) delete seg.facade;
+    deck.facade = null;
+    return;
+  }
+  const band: DeckFacade = { bottom: Math.max(0.08, bottom), top: Math.min(top, ceiling - 0.08) };
+  deck.facade = band;
+  const tanA = Math.tan((rakeDeg * Math.PI) / 180);
+  if (Math.abs(tanA) < 1e-3) return;
+  for (const seg of exterior) {
+    const f = seg.facade!;
+    const out: Vec2 = [seg.normal[0] * f.outward, seg.normal[1] * f.outward];
+    if (out[0] < 0.6) continue;
+    if (seg.openings.some((o) => o.kind === 'door' || o.kind === 'stair')) continue;
+    const full = Math.max(-0.42, Math.min(0.5, tanA * (band.top - band.bottom)));
+    let rake = full;
+    if (full > 0) {
+      // The plinth under a swept windscreen stands on the open deck in front:
+      // rake only as far as still leaves a full walkway (1.2 m) clear of it,
+      // including at the corners where visitors walk round to the bow.
+      const clearFor = (r: number) =>
+        [0.02, 0.15, 0.5, 0.85, 0.98].every((t) => {
+          const p = pointOnSegment(seg, seg.length * t);
+          const d = FACADE_FACE + r + 1.2;
+          const probe = roomAt(deck.rooms, [p[0] + out[0] * d, p[1] + out[1] * d]);
+          return probe !== null && !probe.enclosed;
+        });
+      rake = [full, full * 0.6, full * 0.3].find(clearFor) ?? 0;
+    }
+    f.rake = rake;
+  }
+}
+
 function buildDeckCollision(deck: CompiledDeck, stairs: CompiledStair[]): void {
   const segs: CollisionSegment[] = [];
   for (const wall of deck.walls) {
     for (const [t0, t1] of solidIntervals(wall)) {
       segs.push({ a: pointOnSegment(wall, t0), b: pointOnSegment(wall, t1), kind: wall.kind === 'wall' ? 'wall' : 'boundary' });
+    }
+    // A raked windscreen's plinth stands proud of the wall: keep visitors outside it.
+    const f = wall.facade;
+    if (f && f.rake > 0) {
+      const d = FACADE_FACE + f.rake;
+      const o: Vec2 = [wall.normal[0] * f.outward * d, wall.normal[1] * f.outward * d];
+      segs.push({ a: [wall.a[0] + o[0], wall.a[1] + o[1]], b: [wall.b[0] + o[0], wall.b[1] + o[1]], kind: 'wall' });
     }
   }
   for (const door of deck.doors) {
@@ -778,6 +918,7 @@ export function compileYacht(yacht: YachtDefinition, plan: DeckPlanData, options
       solids: [],
       features: def.features ?? [],
       bounds: polygonBounds(outline),
+      facade: null,
     });
   });
 
@@ -852,6 +993,7 @@ export function compileYacht(yacht: YachtDefinition, plan: DeckPlanData, options
   for (const deck of decks.values()) {
     const roomMap = new Map(deck.rooms.map((r) => [r.id, r]));
     for (const seg of deck.walls) if (seg.kind === 'wall') addWindows(seg, roomMap);
+    computeFacade(deck, hull, yacht.exterior.frontRake ?? 0);
   }
 
   // Furniture.

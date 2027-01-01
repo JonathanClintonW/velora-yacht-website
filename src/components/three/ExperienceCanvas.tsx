@@ -109,7 +109,7 @@ function ShadowScheduler() {
 
 /** Opt-in diagnostics hook used by tests and performance inspection. */
 function DebugHook() {
-  const { gl, scene, camera, invalidate, setDpr } = useThree();
+  const { gl, scene, camera, invalidate, setDpr, get } = useThree();
   const enabledRef = useRef(false);
   // Per-frame totals over the last 60 frames. A frame issues several render()
   // calls (shadows, reflection, post-processing), and shadow passes alternate
@@ -169,6 +169,10 @@ function DebugHook() {
           reader.readAsDataURL(blob);
         });
       },
+      /** The walkthrough controller (yaw, pitch, teleport) when a walkthrough is running. */
+      walk: () => useWalkRuntime.getState().controller,
+      /** The default camera controls (showroom orbit controls), for scripted views. */
+      controls: () => get().controls,
       scene,
       camera,
       invalidate,
@@ -178,7 +182,7 @@ function DebugHook() {
       gl.info.autoReset = true;
       delete w.__VELORA__;
     };
-  }, [gl, scene, camera, invalidate, setDpr]);
+  }, [gl, scene, camera, invalidate, setDpr, get]);
   return null;
 }
 
@@ -212,7 +216,7 @@ export default function ExperienceCanvas({ children, label, frameloop = 'always'
         gl={{ antialias, powerPreference: 'high-performance', alpha: false, stencil: false, preserveDrawingBuffer: false }}
         camera={{ fov: camera?.fov ?? 40, position: camera?.position ?? [-40, 14, 32], near: camera?.near ?? 0.25, far: camera?.far ?? 32000 }}
         onCreated={(state) => {
-          state.gl.toneMapping = THREE.ACESFilmicToneMapping;
+          state.gl.toneMapping = THREE.AgXToneMapping;
           state.gl.outputColorSpace = THREE.SRGBColorSpace;
           state.gl.shadowMap.type = THREE.PCFSoftShadowMap;
           const canvas = state.gl.domElement;

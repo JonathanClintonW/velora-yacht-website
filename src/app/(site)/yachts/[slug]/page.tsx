@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { ArrowUpRight } from 'lucide-react';
 import Link from '@/components/ui/AppLink';
 import { notFound } from 'next/navigation';
 import DeckPlanSvg from '@/components/plans/DeckPlanSvg';
@@ -23,6 +24,14 @@ export function generateStaticParams() {
 }
 
 type Props = { params: Promise<{ slug: string }> };
+
+const SERVICE_SPACES: ReadonlySet<string> = new Set(['corridor', 'side-deck', 'bath', 'storage']);
+
+/** "An 18-metre…", "A 24-metre…", "An 85-metre…" (lengths are read aloud). */
+function lengthArticle(metres: number): 'A' | 'An' {
+  const n = Math.round(metres);
+  return n === 8 || n === 11 || n === 18 || (n >= 80 && n < 90) ? 'An' : 'A';
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -50,6 +59,12 @@ export default async function YachtPage({ params }: Props) {
   const s = yacht.specs;
   const hero = galleryShot(slug, 'hero');
   const interiors = galleryFor(slug).filter((g) => g.kind === 'interior');
+  // Corridors, walkways, bathrooms and stores are listed on the deck-plan page;
+  // this overview keeps to the rooms an owner would describe.
+  const principalDecks = [...compiled.decks]
+    .reverse()
+    .map((d) => ({ id: d.id, name: d.name, rooms: d.rooms.filter((r) => !SERVICE_SPACES.has(r.kind)) }))
+    .filter((d) => d.rooms.length > 0);
 
   const productLd = {
     '@context': 'https://schema.org',
@@ -110,9 +125,6 @@ export default async function YachtPage({ params }: Props) {
               <ButtonLink href={`/configurator/?yacht=${slug}`} variant="secondary">
                 Configure
               </ButtonLink>
-              <FavoriteButton slug={slug} tone="dark" withLabel />
-              <CompareToggle slug={slug} tone="dark" />
-              <ShareAndDownload slug={slug} tone="dark" />
             </div>
           </div>
           <SpecStrip yacht={yacht} className="container-velora px-0" />
@@ -122,9 +134,14 @@ export default async function YachtPage({ params }: Props) {
           <div className="container-velora grid gap-12 py-16 md:grid-cols-[1fr_1.3fr] md:py-24">
             <div>
               <p className="eyebrow text-champagne-700">Overview</p>
-              <h2 id="overview" className="mt-3 font-display text-4xl leading-tight md:text-5xl">
-                {yacht.highlights[0]?.title}
+              <h2 id="overview" className="mt-3 max-w-md font-display text-4xl leading-tight text-balance md:text-5xl">
+                {lengthArticle(s.lengthM)} {formatNumber(s.lengthM, 0)}-metre {yacht.category.toLowerCase()} for {s.guests} guests
               </h2>
+              <div className="mt-8 flex flex-wrap items-center gap-2">
+                <FavoriteButton slug={slug} withLabel />
+                <CompareToggle slug={slug} />
+                <ShareAndDownload slug={slug} />
+              </div>
             </div>
             <div className="prose-velora text-lg text-navy-700">
               {yacht.description.map((p) => (
@@ -132,13 +149,15 @@ export default async function YachtPage({ params }: Props) {
               ))}
             </div>
           </div>
-          <div className="container-velora grid gap-px bg-navy-900/10 pb-px sm:grid-cols-2 lg:grid-cols-4">
-            {yacht.highlights.map((h) => (
-              <div key={h.title} className="bg-ivory-50 p-6">
-                <p className="font-display text-2xl">{h.title}</p>
-                <p className="mt-2 text-sm leading-relaxed text-navy-700">{h.text}</p>
-              </div>
-            ))}
+          <div className="container-velora pb-16 md:pb-24">
+            <ul className="grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+              {yacht.highlights.map((h) => (
+                <li key={h.title} className="border-t border-navy-900/15 pt-6">
+                  <h3 className="font-display text-2xl leading-snug">{h.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-navy-700">{h.text}</p>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
@@ -146,16 +165,18 @@ export default async function YachtPage({ params }: Props) {
           <section aria-labelledby="interiors" className="bg-navy-950 text-ivory-100">
             <div className="container-velora grid gap-10 py-16 md:py-24 lg:grid-cols-12 lg:gap-12">
               <div className="lg:col-span-4">
-                <p className="eyebrow text-champagne-400">Interiors</p>
-                <h2 id="interiors" className="mt-3 font-display text-4xl leading-tight text-ivory-50 md:text-5xl">
-                  Inside the {yacht.model}
-                </h2>
-                <p className="mt-5 leading-relaxed text-ivory-300">
-                  {yacht.description[2] ?? yacht.description[1]} Every room shown here is the room you can walk into — rendered in real time with the yacht’s own materials and the light of the hour outside.
-                </p>
-                <ButtonLink href={`/walkthrough/?yacht=${slug}&room=${interiors[0]!.id}`} className="mt-8">
-                  Walk aboard
-                </ButtonLink>
+                <div className="lg:sticky lg:top-28">
+                  <p className="eyebrow text-champagne-400">Interiors</p>
+                  <h2 id="interiors" className="mt-3 font-display text-4xl leading-tight text-ivory-50 md:text-5xl">
+                    Inside the {yacht.model}
+                  </h2>
+                  <p className="mt-5 max-w-sm leading-relaxed text-ivory-300">
+                    A selection of rooms aboard, shown in the yacht’s own materials and the light of the hour outside. Step into any of them and continue the visit on foot.
+                  </p>
+                  <ButtonLink href={`/walkthrough/?yacht=${slug}&room=${interiors[0]!.id}`} className="mt-8">
+                    Walk aboard
+                  </ButtonLink>
+                </div>
               </div>
               <div className="grid gap-6 lg:col-span-8">
                 {interiors.map((img) => (
@@ -165,8 +186,8 @@ export default async function YachtPage({ params }: Props) {
                     </div>
                     <figcaption className="mt-2 flex items-baseline justify-between gap-4 text-xs text-ivory-400">
                       <span>{img.caption}</span>
-                      <Link href={`/walkthrough/?yacht=${slug}&room=${img.id}`} className="shrink-0 text-champagne-300 hover:text-champagne-200">
-                        Walk here
+                      <Link href={`/walkthrough/?yacht=${slug}&room=${img.id}`} className="shrink-0 text-champagne-300 hover:text-champagne-200" aria-label={`Step inside: ${img.caption}`}>
+                        Step inside
                       </Link>
                     </figcaption>
                   </figure>
@@ -202,12 +223,19 @@ export default async function YachtPage({ params }: Props) {
 
         <section aria-labelledby="spaces" className="bg-ivory-50 text-navy-900">
           <div className="container-velora py-16 md:py-24">
-            <p className="eyebrow text-champagne-700">Spaces aboard</p>
-            <h2 id="spaces" className="mt-3 font-display text-4xl md:text-5xl">
-              Room by room
-            </h2>
-            <div className="mt-10 grid gap-10 lg:grid-cols-2">
-              {[...compiled.decks].reverse().map((d) => (
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="eyebrow text-champagne-700">Spaces aboard</p>
+                <h2 id="spaces" className="mt-3 font-display text-4xl md:text-5xl">
+                  The principal rooms
+                </h2>
+              </div>
+              <Link href={`/deck-plans/${slug}/`} className="text-sm text-navy-700 underline decoration-champagne-600 underline-offset-4 hover:text-champagne-700">
+                Every space, deck by deck
+              </Link>
+            </div>
+            <div className="mt-10 grid gap-x-16 gap-y-12 lg:grid-cols-2">
+              {principalDecks.map((d) => (
                 <div key={d.id}>
                   <h3 className="eyebrow border-b border-navy-900/10 pb-2 text-navy-500">{d.name}</h3>
                   <dl className="mt-4 space-y-4">
@@ -219,7 +247,7 @@ export default async function YachtPage({ params }: Props) {
                         <dd className="mt-1 text-sm leading-relaxed text-navy-700">
                           {r.def.description}{' '}
                           <Link className="text-champagne-700 underline decoration-champagne-700/40 underline-offset-2 hover:decoration-champagne-700" href={`/walkthrough/?yacht=${slug}&room=${r.id}`}>
-                            Walk here
+                            Walk here<span className="sr-only">: {r.name}</span>
                           </Link>
                         </dd>
                       </div>
@@ -309,32 +337,43 @@ export default async function YachtPage({ params }: Props) {
           </div>
         </section>
 
-        <section aria-labelledby="next-steps" className="bg-navy-950 text-ivory-50">
-          <div className="container-velora grid gap-10 py-16 md:grid-cols-2 md:py-24">
-            <div>
+        <section aria-labelledby="next-steps" className="bg-navy-900 text-ivory-50">
+          <div className="container-velora grid gap-12 py-20 md:py-28 lg:grid-cols-12 lg:gap-16">
+            <div className="lg:col-span-5">
               <p className="eyebrow text-champagne-400">Next steps</p>
-              <h2 id="next-steps" className="mt-3 font-display text-4xl md:text-5xl">
+              <h2 id="next-steps" className="mt-4 font-display text-4xl leading-tight text-balance md:text-5xl">
                 Begin a conversation about the {yacht.model}
               </h2>
+              <p className="mt-6 max-w-md leading-relaxed text-ivory-300">Each request opens the inquiry form with the {yacht.name} already selected.</p>
             </div>
-            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap md:justify-end">
-              <ButtonLink href={`/contact/?type=brochure&yacht=${slug}`}>Request a brochure</ButtonLink>
-              <ButtonLink href={`/contact/?type=viewing&yacht=${slug}`} variant="secondary">
-                Private viewing
-              </ButtonLink>
-              <ButtonLink href={`/contact/?type=demonstration&yacht=${slug}`} variant="secondary">
-                Schedule a demonstration
-              </ButtonLink>
-              <ButtonLink href={`/contact/?type=charter&yacht=${slug}`} variant="secondary">
-                Charter inquiry
-              </ButtonLink>
-            </div>
-            <p className="text-sm text-ivory-300 md:col-span-2">
-              Next in the collection:{' '}
-              <Link href={`/yachts/${next.slug}/`} className="text-champagne-300 hover:text-champagne-200">
-                {next.name} — {next.tagline}
+            <ul className="border-t border-ivory-100/15 lg:col-span-6 lg:col-start-7">
+              {(
+                [
+                  ['brochure', 'Request a brochure', `The full concept specification of the ${yacht.model}`],
+                  ['viewing', 'Arrange a private viewing', 'An appointment at a VELORA showroom'],
+                  ['demonstration', 'Schedule a demonstration', 'A guided presentation with the design studio'],
+                  ['charter', 'Charter inquiry', 'A week aboard, with her crew'],
+                ] as const
+              ).map(([type, label, text]) => (
+                <li key={type} className="border-b border-ivory-100/15">
+                  <Link href={`/contact/?type=${type}&yacht=${slug}`} className="group flex items-center justify-between gap-6 py-6">
+                    <span>
+                      <span className="block font-display text-2xl leading-tight text-ivory-50 transition-colors group-hover:text-champagne-300 md:text-3xl">{label}</span>
+                      <span className="mt-1.5 block text-sm text-ivory-400">{text}</span>
+                    </span>
+                    <ArrowUpRight aria-hidden="true" className="size-5 shrink-0 text-champagne-400 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="border-t border-ivory-100/10">
+            <div className="container-velora flex flex-col gap-3 py-8 sm:flex-row sm:items-baseline sm:justify-between">
+              <p className="eyebrow text-ivory-400">Next in the collection</p>
+              <Link href={`/yachts/${next.slug}/`} className="group font-display text-2xl text-ivory-50 hover:text-champagne-300">
+                {next.name} <span className="text-ivory-300 italic group-hover:text-champagne-300">— {next.tagline}</span>
               </Link>
-            </p>
+            </div>
           </div>
         </section>
       </article>

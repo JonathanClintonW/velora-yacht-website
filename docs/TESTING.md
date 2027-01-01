@@ -15,6 +15,7 @@ The engine is plain TypeScript, so hull geometry, layout compilation, collision 
 
 | File | Covers |
 | --- | --- |
+| `hullMask.test.ts` | Regression tests for sea water inside the yacht. For every yacht, every enclosed room the sea surface could reach (±0.5 m about the waterline) lies inside the hull section that the ocean shader masks out, with the shader's margin; the open sea beside, ahead of and astern of the hull is kept; the mask texture covers the hull and the reach of the waves. |
 | `hull.test.ts` | For every hull: the sheer stays above the keel, the hull reaches its beam and closes at the stem, the waterline outline is counter-clockwise and narrows towards the bow, and inset outlines do not self-intersect. |
 | `layout.test.ts` | For **all six yachts**: no validation errors, deck and cabin counts match the specs, stairs connect every deck, doors sit between walkable rooms, furniture stays inside rooms, spawns are clear. Yachts are distinct. |
 | `collision.test.ts` | For all yachts: walls cannot be crossed, closed doors block and open doors let visitors through, stairs carry visitors between decks. |

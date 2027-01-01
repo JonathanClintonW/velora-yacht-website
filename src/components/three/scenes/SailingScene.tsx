@@ -126,14 +126,13 @@ function cameraDeck(c: CompiledYacht): string {
 }
 
 export default function SailingScene({ slug, materials, camera }: SailingSceneProps) {
-  const compiled = useScene((s) => s.compiled);
   const poseRef = useRef<YachtPose>({ x: 0, z: 0, yaw: 0, wake: 0, offsetX: 0, offsetZ: 0 });
   const def = YACHTS[slug];
   useEffect(() => () => sound.setEngine(0), []);
   return (
     <ExperienceCanvas label={`Virtual sailing aboard the ${def.name}`} className="absolute inset-0" camera={{ fov: 55, position: [-80, 20, 40] }}>
       <SkyRig shadowExtent={def.hull.length * 0.62 + 6} />
-      <Ocean hull={compiled?.hull.waterlineEllipse()} yachtRef={poseRef} />
+      <Ocean yachtRef={poseRef} />
       <Terrain yachtRef={poseRef} />
       <Sailor slug={slug} camera={camera} poseRef={poseRef} materials={materials} />
       <PostFX />

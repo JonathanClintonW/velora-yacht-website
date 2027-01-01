@@ -10,7 +10,7 @@ export default function Gallery({ slug, name }: { slug: YachtSlug; name: string 
     <section aria-labelledby="gallery-title" className="bg-navy-950 text-ivory-100">
       <div className="container-velora py-16 md:py-24">
         <h2 id="gallery-title" className="eyebrow text-champagne-400">
-          Gallery · real-time renders from the VELORA photo studio
+          Gallery · renders from the VELORA photo studio
         </h2>
         <ul className="mt-8 grid gap-3 md:grid-cols-3">
           {images.map((img, i) => (
@@ -24,7 +24,7 @@ export default function Gallery({ slug, name }: { slug: YachtSlug; name: string 
                   width={img.width}
                   height={img.height}
                   alt={img.alt}
-                  loading={i === 0 ? 'eager' : 'lazy'}
+                  loading="lazy"
                   decoding="async"
                   className="h-auto w-full bg-navy-800"
                 />

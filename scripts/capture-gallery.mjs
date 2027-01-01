@@ -70,7 +70,8 @@ const gpuArgs = process.platform === 'win32' ? ['--use-angle=d3d11', '--enable-g
 async function main() {
   await waitForServer();
   mkdirSync(outDir, { recursive: true });
-  const browser = await chromium.launch({ args: gpuArgs });
+  // CHROME_PATH runs an installed Chrome instead of Playwright's bundled Chromium.
+  const browser = await chromium.launch({ args: gpuArgs, executablePath: process.env.CHROME_PATH || undefined });
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
   await context.addInitScript(() => {
     localStorage.setItem('velora:debug', '1');

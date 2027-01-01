@@ -18,10 +18,18 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { assetUrl, skyAsset } from '@/data/assets';
 import type { HullModel } from '@/engine/geometry/hullModel';
+import { createHullMask } from '@/engine/environment/hullMask';
 import { getLocation, getTimeOfDay } from '@/engine/environment/presets';
-import { createOceanGeometry, createOceanMaterial, createSkyMaterial, createSkyUniforms } from '@/engine/environment/shaders';
+import {
+  createHullMaskUniforms,
+  createOceanGeometry,
+  createOceanMaterial,
+  createSkyMaterial,
+  createSkyUniforms,
+  WATER_UNIFORMS,
+} from '@/engine/environment/shaders';
 import { loadTerrain, type TerrainBuild } from '@/engine/environment/terrain';
-import { createWaveState, packWaves } from '@/engine/environment/waves';
+import { createWaveState, maxAmplitude, packPhases, packWaves } from '@/engine/environment/waves';
 import { getTextureManager } from '@/engine/materials/textureManager';
 import { useQuality } from '@/hooks/useQuality';
 import { useEnvironment } from '@/stores/environment';
@@ -181,7 +189,11 @@ export function SkyRig({ shadowExtent = 40, shadowCenter = [0, 0, 0] }: SkyRigPr
     u.uSkyIntensity.value = v.preset.skyIntensity;
     u.uZenith.value.copy(v.zenith);
     u.uHorizon.value.copy(v.horizon);
-    u.uGround.value.copy(v.horizon).multiplyScalar(0.12);
+    // Below the horizon the dome stands for the sea: upwelling deep-water colour
+    // plus a little reflected sky. It is what downward-facing surfaces receive as
+    // bounce light, and what a hull window shows below a passing crest.
+    const ed = v.irradiance.clone().add(v.sunColor.clone().multiplyScalar(v.preset.sunIntensity * Math.max(v.sun.y, 0) * 0.45));
+    u.uGround.value.copy(v.deep).multiplyScalar(0.28).multiply(ed).add(v.horizon.clone().multiplyScalar(0.05));
     u.uSunDir.value.copy(v.sun);
     u.uSunColor.value.copy(v.sunColor);
     // Haze takes the colour of the horizon sky, so distant land fades into it.
@@ -239,26 +251,64 @@ export function SkyRig({ shadowExtent = 40, shadowCenter = [0, 0, 0] }: SkyRigPr
 }
 
 export interface OceanProps {
-  hull?: { cx: number; halfLength: number; halfBeam: number };
-  /** Live yacht pose for wake/foam: x, z, yaw. */
+  /** Live yacht pose for the wake: x, z, yaw, wake strength and wave-field offset (sailing). */
   yachtRef?: React.RefObject<{ x: number; z: number; yaw: number; wake: number; offsetX: number; offsetZ: number }>;
 }
 
-export function Ocean({ hull, yachtRef }: OceanProps) {
+/**
+ * The sea. It reads the current yacht from the scene store and keeps itself out
+ * of the hull with a per-yacht mask that follows the yacht's live transform
+ * (buoyancy, heading), so no cabin, garage or cut-away ever shows sea water.
+ */
+export function Ocean({ yachtRef }: OceanProps) {
   const quality = useQuality();
   const v = useEnvironmentValues();
   const wavesSetting = useEnvironment((s) => s.waves);
   const wind = useEnvironment((s) => s.wind);
   const night = useInteractions((s) => s.night);
-  const { gl, scene, camera } = useThree();
+  const compiled = useScene((s) => s.compiled);
+  const { gl, scene } = useThree();
   const meshRef = useRef<THREE.Mesh>(null);
   const geometry = useMemo(() => createOceanGeometry(OCEAN_RADIUS, quality.waterSegments), [quality.waterSegments]);
+  const maskUniforms = useMemo(() => createHullMaskUniforms(), []);
   const material = useMemo(() => {
-    const m = createOceanMaterial(SKY, getTextureManager().placeholderNormal);
+    const m = createOceanMaterial(SKY, getTextureManager().placeholderNormal, maskUniforms);
     Object.assign(m.uniforms, TERRAIN);
     return m;
-  }, []);
+  }, [maskUniforms]);
   const waveState = useMemo(() => createWaveState(quality.waveCount, wavesSetting * 1.1, wind), [quality.waveCount, wavesSetting, wind]);
+
+  // Hull mask for the current yacht (rebuilt only when the yacht changes).
+  const hull = compiled?.hull ?? null;
+  useEffect(() => {
+    if (!hull) {
+      maskUniforms.uHullMaskOn.value = 0;
+      (material.uniforms.uHull!.value as THREE.Vector4).set(0, 1, 1, 0);
+      return;
+    }
+    const mask = createHullMask(hull);
+    maskUniforms.uHullMask.value = mask.texture;
+    maskUniforms.uHullRange.value.set(mask.x0, 1 / (mask.x1 - mask.x0), mask.y0, 1 / (mask.y1 - mask.y0));
+    const e = hull.waterlineEllipse();
+    (material.uniforms.uHull!.value as THREE.Vector4).set(e.cx, e.halfLength, e.halfBeam, 1);
+    return () => {
+      maskUniforms.uHullMaskOn.value = 0;
+      maskUniforms.uHullMask.value = null;
+      mask.dispose();
+    };
+  }, [hull, maskUniforms, material]);
+
+  useEffect(() => {
+    material.uniforms.uDetailDistance!.value = quality.drawDistance;
+  }, [material, quality.drawDistance]);
+
+  // The faceted hull mesh lies slightly inside the true hull curve (more so on
+  // coarse tiers): keep the water up to that chord error so no gap opens at the hull.
+  useEffect(() => {
+    if (!hull) return;
+    const spacing = hull.params.length / quality.hullStations;
+    maskUniforms.uHullMargin.value = 0.025 + Math.min(0.12, (spacing * spacing) / 12);
+  }, [hull, quality.hullStations, maskUniforms]);
 
   useEffect(() => {
     let alive = true;
@@ -274,32 +324,56 @@ export function Ocean({ hull, yachtRef }: OceanProps) {
 
   useEffect(() => {
     const packed = packWaves(waveState);
+    const phases = packPhases(waveState);
     const arr = material.uniforms.uWaves!.value as THREE.Vector4[];
-    for (let i = 0; i < arr.length; i++) arr[i]!.set(packed[i * 4]!, packed[i * 4 + 1]!, packed[i * 4 + 2]!, packed[i * 4 + 3]!);
+    const ph = material.uniforms.uPhase!.value as number[];
+    for (let i = 0; i < arr.length; i++) {
+      arr[i]!.set(packed[i * 4]!, packed[i * 4 + 1]!, packed[i * 4 + 2]!, packed[i * 4 + 3]!);
+      ph[i] = phases[i]!;
+    }
     material.uniforms.uWaveCount!.value = waveState.waves.length;
-    material.uniforms.uMaxAmp!.value = Math.max(0.05, waveState.waves.reduce((s, w) => s + (w.steepness * waveState.intensity * w.wavelength) / (2 * Math.PI), 0));
-    material.uniforms.uNormalScale!.value = 0.07 + wind * 0.11;
+    material.uniforms.uMaxAmp!.value = Math.max(0.05, maxAmplitude(waveState));
+    material.uniforms.uNormalScale!.value = 0.09 + wind * 0.12;
     material.uniforms.uWind!.value = wind;
   }, [material, waveState, wind]);
 
   useEffect(() => {
     const u = material.uniforms;
     // Water-leaving radiance is only a few percent of the sky's: scale the palette accordingly.
-    (u.uDeep!.value as THREE.Color).copy(v.deep).multiplyScalar(0.28);
+    (u.uDeep!.value as THREE.Color).copy(v.deep).multiplyScalar(0.2);
     (u.uScatter!.value as THREE.Color).copy(v.scatter).multiplyScalar(0.45);
     (u.uSkyIrradiance!.value as THREE.Color).copy(v.irradiance).multiplyScalar(v.light);
     u.uSunIntensity!.value = v.preset.sunIntensity * v.light;
     u.uClarity!.value = v.clarity;
+    // Views into the sea from inside the yacht share the same water.
+    WATER_UNIFORMS.uWaterDeep.value.copy(u.uDeep!.value as THREE.Color);
+    WATER_UNIFORMS.uWaterScatter.value.copy(u.uScatter!.value as THREE.Color);
+    WATER_UNIFORMS.uWaterIrradiance.value.copy(u.uSkyIrradiance!.value as THREE.Color);
+    WATER_UNIFORMS.uWaterSunColor.value.copy(v.sunColor);
+    WATER_UNIFORMS.uWaterSunDir.value.copy(v.sun);
+    WATER_UNIFORMS.uWaterSunIntensity.value = v.preset.sunIntensity * v.light;
+    WATER_UNIFORMS.uWaterClarity.value = v.clarity;
   }, [material, v]);
 
   useEffect(() => {
     material.uniforms.uNightGlow!.value = night || v.preset.night ? 1 : 0;
   }, [material, night, v.preset.night]);
 
+  // World → hull-local transform, read during rendering (after every frame
+  // callback has moved the yacht and the matrices are current).
   useEffect(() => {
-    if (hull) (material.uniforms.uHull!.value as THREE.Vector4).set(hull.cx, hull.halfLength, hull.halfBeam, 1);
-    else (material.uniforms.uHull!.value as THREE.Vector4).set(0, 1, 1, 0);
-  }, [material, hull]);
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    mesh.onBeforeRender = () => {
+      const build = useScene.getState().build;
+      const ready = Boolean(build && maskUniforms.uHullMask.value);
+      maskUniforms.uHullMaskOn.value = ready ? 1 : 0;
+      if (build && ready) maskUniforms.uHullMatrix.value.copy(build.root.matrixWorld).invert();
+    };
+    return () => {
+      mesh.onBeforeRender = () => {};
+    };
+  }, [maskUniforms]);
 
   // Planar reflections (Ultra only): mirror the camera about the water plane.
   const reflection = useMemo(() => {
@@ -388,7 +462,6 @@ export function Ocean({ hull, yachtRef }: OceanProps) {
       for (const g of hidden) g.visible = true;
       meshRef.current.visible = true;
     }
-    void camera;
   });
 
   return <mesh ref={meshRef} geometry={geometry} material={material} frustumCulled={false} renderOrder={-10} receiveShadow={false} />;
@@ -406,8 +479,7 @@ export function Terrain({ yachtRef }: TerrainProps) {
   const time = useEnvironment((s) => s.time);
   const night = useInteractions((s) => s.night);
   const loc = getLocation(location);
-  const resolution = quality.tier === 'ultra' ? 385 : quality.tier === 'high' ? 289 : quality.tier === 'medium' ? 193 : 129;
-  const small = quality.tier === 'low' || quality.tier === 'medium';
+  const tier = quality.tier;
   const [build, setBuild] = useState<TerrainBuild | null>(null);
   const group = useRef<THREE.Group>(null);
 
@@ -415,7 +487,7 @@ export function Terrain({ yachtRef }: TerrainProps) {
     if (!loc.terrain) return;
     let alive = true;
     let current: TerrainBuild | null = null;
-    void loadTerrain(loc.id, resolution, small, SKY).then((b) => {
+    void loadTerrain(loc.id, tier, SKY, quality.drawDistance).then((b) => {
       if (!alive) {
         b?.dispose();
         return;
@@ -428,10 +500,11 @@ export function Terrain({ yachtRef }: TerrainProps) {
       current?.dispose();
       setBuild(null);
     };
-  }, [loc.id, loc.terrain, resolution, small]);
+  }, [loc.id, loc.terrain, tier, quality.drawDistance]);
 
   useEffect(() => {
     const heading = THREE.MathUtils.degToRad(loc.terrainHeading);
+    build?.setHeading(heading);
     TERRAIN.uTerrainOn.value = build ? 1 : 0;
     TERRAIN.uTerrainMap.value = build?.map ?? null;
     TERRAIN.uTerrainSize.value = build?.size ?? 20000;

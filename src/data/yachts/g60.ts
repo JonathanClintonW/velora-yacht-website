@@ -66,6 +66,6 @@ export const g60: YachtDefinition = {
     bowFullness: 0.5,
     bootstripe: { y: 0.35, height: 0.22 },
   },
-  exterior: { railing: 'glass', glassBands: true, sprayRails: false, hullWindows: true, overhang: 1.2, domes: 3 },
+  exterior: { railing: 'glass', glassBands: true, sprayRails: false, hullWindows: true, overhang: 1.2, domes: 3, frontRake: 24, fascia: 0.36, hullWindowStyle: 'rounded' },
   defaultCollection: 'classic-maritime',
 };

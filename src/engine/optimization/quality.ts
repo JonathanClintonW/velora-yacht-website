@@ -1,7 +1,7 @@
 /**
  * Graphics quality tiers. Every renderer subsystem reads its budget from here,
  * so switching tiers changes render resolution, shadows, reflections, water,
- * textures, geometry detail, post-processing, particles and draw distance.
+ * textures, geometry detail, post-processing, terrain detail and draw distance.
  */
 export type QualityTier = 'low' | 'medium' | 'high' | 'ultra';
 export type QualityPreference = QualityTier | 'auto';
@@ -32,7 +32,7 @@ export interface QualitySettings {
    */
   ambientOcclusion: 'off' | 'fast' | 'fine';
   antialias: boolean;
-  particleDensity: number;
+  /** Distance (m) out to which wave geometry and terrain relief detail are drawn. */
   drawDistance: number;
   /** Interior point lights active at once. */
   interiorLights: number;
@@ -57,8 +57,7 @@ export const QUALITY: Record<QualityTier, QualitySettings> = {
     postprocessing: 'off',
     ambientOcclusion: 'off',
     antialias: false,
-    particleDensity: 0.25,
-    drawDistance: 900,
+    drawDistance: 1800,
     interiorLights: 1,
     decorativeFurniture: false,
   },
@@ -79,8 +78,7 @@ export const QUALITY: Record<QualityTier, QualitySettings> = {
     postprocessing: 'basic',
     ambientOcclusion: 'off',
     antialias: true,
-    particleDensity: 0.5,
-    drawDistance: 1800,
+    drawDistance: 3200,
     interiorLights: 2,
     decorativeFurniture: true,
   },
@@ -101,8 +99,7 @@ export const QUALITY: Record<QualityTier, QualitySettings> = {
     postprocessing: 'full',
     ambientOcclusion: 'fast',
     antialias: true,
-    particleDensity: 1,
-    drawDistance: 3200,
+    drawDistance: 5000,
     interiorLights: 4,
     decorativeFurniture: true,
   },
@@ -123,8 +120,7 @@ export const QUALITY: Record<QualityTier, QualitySettings> = {
     postprocessing: 'full',
     ambientOcclusion: 'fine',
     antialias: true,
-    particleDensity: 1.5,
-    drawDistance: 5000,
+    drawDistance: 7000,
     interiorLights: 6,
     decorativeFurniture: true,
   },

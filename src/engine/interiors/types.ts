@@ -59,6 +59,29 @@ export interface WallSegment {
   kind: 'wall' | 'boundary';
   openings: WallOpening[];
   height: number;
+  /**
+   * Set on exterior walls (an enclosed room on one side, open deck or the
+   * outside on the other) that carry the deck's glazing band.
+   */
+  facade?: WallFacade;
+}
+
+export interface WallFacade {
+  /** +1 when the outside is to the left of a→b (along `normal`), −1 when to the right. */
+  outward: 1 | -1;
+  /**
+   * Horizontal offset of the glazing band in metres: positive pushes the
+   * band's bottom edge outward (glass leaning aft at the top, with a plinth
+   * below), negative pushes its top edge outward (reverse rake, with an
+   * overhanging brow above).
+   */
+  rake: number;
+}
+
+/** Continuous glazing band of a deck: heights above the floor shared by every exterior wall. */
+export interface DeckFacade {
+  bottom: number;
+  top: number;
 }
 
 export interface CompiledDoor {
@@ -199,6 +222,8 @@ export interface CompiledDeck {
   solids: Vec2[][];
   features: ExteriorFeature[];
   bounds: PlanRect;
+  /** The deck's exterior glazing band, or null when no exterior wall is glazed. */
+  facade: DeckFacade | null;
 }
 
 export interface HullWindow {

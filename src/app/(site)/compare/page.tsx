@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function ComparePage() {
   return (
     <>
-      <PageHeader eyebrow="Compare" title="Side by side" image={galleryShot('m32', 'bow')} intro={<p>Static scale drawings and deck plans keep this page light. Open a single interactive 3D view whenever you want a closer look.</p>} />
+      <PageHeader eyebrow="Compare" title="Side by side" image={galleryShot('m32', 'bow')} intro={<p>Choose up to three yachts to read their proportions, accommodation and performance side by side — then open any of them in three dimensions for a closer look.</p>} />
       <section className="bg-ivory-100 text-navy-900" aria-label="Comparison">
         <div className="container-velora py-16">
           <CompareTool />

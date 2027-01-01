@@ -30,6 +30,8 @@ export interface HullMeshResult {
   rails: THREE.BufferGeometry[];
   rubRail: THREE.BufferGeometry;
   windows: THREE.BufferGeometry[];
+  /** Black ceramic frit borders behind the hull glazing. */
+  frits: THREE.BufferGeometry[];
 }
 
 interface Range {
@@ -53,7 +55,7 @@ function insertSorted(list: number[], value: number): void {
 
 export function buildHullMesh(
   model: HullModel,
-  opts: { stations: number; sections: number; openings: HullOpening[]; sprayRails?: number[]; windows?: HullWindow[] },
+  opts: { stations: number; sections: number; openings: HullOpening[]; sprayRails?: number[]; windows?: HullWindow[]; windowStyle?: HullWindowStyle },
 ): HullMeshResult {
   const S = Math.max(16, opts.stations);
   const U = Math.max(8, opts.sections);
@@ -163,8 +165,10 @@ export function buildHullMesh(
   const transom = buildTransom(model, opts.openings.find((o) => o.side === 'transom'));
   const rails = (opts.sprayRails ?? []).flatMap((u) => [hullLine(model, u, 1, 0.03), hullLine(model, u, -1, 0.03)]);
   const rubRail = mergeRub(model);
-  const windows = (opts.windows ?? []).map((w) => hullWindowPatch(model, w));
-  return { shell, transom, panels, rails, rubRail, windows };
+  const style = opts.windowStyle ?? 'rounded';
+  const windows = (opts.windows ?? []).map((w) => hullWindowPatch(model, w, style));
+  const frits = (opts.windows ?? []).map((w) => hullWindowPatch(model, w, style, 0.045, 0.008));
+  return { shell, transom, panels, rails, rubRail, windows, frits };
 }
 
 function buildTransom(model: HullModel, opening?: HullOpening): THREE.BufferGeometry {
@@ -245,31 +249,64 @@ function mergeRub(model: HullModel): THREE.BufferGeometry {
   return geo;
 }
 
-/** Glazing patch conforming to the hull surface, slightly proud of it. */
-function hullWindowPatch(model: HullModel, w: HullWindow): THREE.BufferGeometry {
+export type HullWindowStyle = 'swept' | 'rounded' | 'rect';
+
+/**
+ * Vertical extent [bottom, top] of a hull window's outline at plan position x.
+ *  - swept: a long raked parallelogram, the signature of sport and flybridge yachts
+ *  - rounded: radiused (stadium) ends, as on displacement superyachts
+ *  - rect: square ends with small corner radii (explorers)
+ */
+function windowExtent(style: HullWindowStyle, x: number, x0: number, x1: number, y0: number, y1: number): [number, number] {
+  const h = y1 - y0;
+  const len = x1 - x0;
+  if (style === 'swept') {
+    const fwd = Math.min(h * 1.1, len * 0.3);
+    const aft = Math.min(h * 0.45, len * 0.15);
+    const bottom = x > x1 - fwd ? y0 + ((x - (x1 - fwd)) / fwd) * h : y0;
+    const top = x < x0 + aft ? y1 - ((x0 + aft - x) / aft) * h : y1;
+    return [Math.min(bottom, top), Math.max(bottom, top)];
+  }
+  const r = style === 'rounded' ? Math.min(h / 2, len / 2) : Math.min(0.06, h / 4, len / 4);
+  const yc = (y0 + y1) / 2;
+  const d = Math.min(x - x0, x1 - x);
+  if (d >= r) return [y0, y1];
+  const k = r - Math.max(0, d);
+  const dy = Math.sqrt(Math.max(0, r * r - k * k));
+  if (style === 'rounded') return [yc - dy, yc + dy];
+  return [y0 + (r - dy), y1 - (r - dy)];
+}
+
+/**
+ * Glazing patch conforming to the hull surface, slightly proud of it, with a
+ * shaped outline. `grow` enlarges the outline (for the black frit border
+ * behind the glass).
+ */
+export function hullWindowPatch(model: HullModel, w: HullWindow, style: HullWindowStyle = 'rounded', grow = 0, offset = 0.012): THREE.BufferGeometry {
   const sign = w.side === 'starboard' ? 1 : -1;
-  const s0 = stationOfX(model, w.x0);
-  const s1 = stationOfX(model, w.x1);
-  const cols = Math.max(2, Math.ceil((w.x1 - w.x0) / 0.5));
+  const x0 = w.x0 - grow;
+  const x1 = w.x1 + grow;
+  const y0 = w.y0 - grow;
+  const y1 = w.y1 + grow;
+  const cols = Math.max(8, Math.ceil((x1 - x0) / 0.22));
   const rows = 3;
   const pos: number[] = [];
   const idx: number[] = [];
-  const offset = 0.012;
   for (let i = 0; i <= cols; i++) {
-    const s = lerp(s0, s1, i / cols);
-    const ua = model.uAtHeight(s, w.y0) ?? 0;
-    const ub = model.uAtHeight(s, w.y1) ?? 1;
+    // Cosine spacing: denser columns where the outline curves at the ends.
+    const t = 0.5 - 0.5 * Math.cos((i / cols) * Math.PI);
+    const x = lerp(x0, x1, t);
+    const [ya, yb] = windowExtent(style, x, x0, x1, y0, y1);
+    const s = stationOfX(model, x);
     for (let j = 0; j <= rows; j++) {
-      const u = lerp(ua, ub, j / rows);
+      const u = model.uAtHeight(s, lerp(ya, yb, j / rows)) ?? 0;
       const p = model.point(s, u);
       const q = model.point(s, Math.min(1, u + 0.01));
       // Approximate outward normal in the section plane.
       const dy = q.y - p.y;
       const dz = q.z - p.z;
       const len = Math.hypot(dy, dz) || 1;
-      const ny = -dz / len;
-      const nz = dy / len;
-      pos.push(p.x, p.y + ny * offset, (p.z + nz * offset) * sign);
+      pos.push(p.x, p.y - (dz / len) * offset, (p.z + (dy / len) * offset) * sign);
     }
   }
   for (let i = 0; i < cols; i++) {

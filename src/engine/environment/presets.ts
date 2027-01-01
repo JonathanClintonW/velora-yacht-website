@@ -32,14 +32,14 @@ export interface TimeOfDay {
 }
 
 export const TIMES_OF_DAY: TimeOfDay[] = [
-  { id: 'sunrise', label: 'Sunrise', sunAzimuth: 70, lightElevation: 4, sunIntensity: 2.0, skyIntensity: 0.75, envIntensity: 1, exposure: 1.05, haze: 0.00013, night: false, water: { deep: '#0b2a3d', scatter: '#3f6f7c' } },
-  { id: 'midday', label: 'Midday', sunAzimuth: 150, lightElevation: 48, sunIntensity: 3.4, skyIntensity: 1.05, envIntensity: 1, exposure: 0.92, haze: 0.0001, night: false, water: { deep: '#06314a', scatter: '#1f7d8c' } },
-  { id: 'golden-hour', label: 'Golden hour', sunAzimuth: 235, lightElevation: 19, sunIntensity: 3.0, skyIntensity: 0.9, envIntensity: 1, exposure: 0.98, haze: 0.00011, night: false, water: { deep: '#0a2a40', scatter: '#4a7f86' } },
-  { id: 'sunset', label: 'Sunset', sunAzimuth: 250, lightElevation: 5, sunIntensity: 2.0, skyIntensity: 0.85, envIntensity: 1, exposure: 1.05, haze: 0.000115, night: false, water: { deep: '#0a1d30', scatter: '#5a5a6e' } },
-  { id: 'blue-hour', label: 'Blue hour', sunAzimuth: 255, lightElevation: 6, sunIntensity: 0.35, skyIntensity: 0.55, envIntensity: 1, exposure: 1.25, haze: 0.00012, night: true, water: { deep: '#071624', scatter: '#2c3f5c' } },
-  { id: 'night', label: 'Night', sunAzimuth: 300, lightElevation: 40, sunIntensity: 0.12, skyIntensity: 0.06, envIntensity: 1, exposure: 1.35, haze: 0.00013, night: true, water: { deep: '#02070d', scatter: '#0d1d2b' } },
-  { id: 'overcast', label: 'Overcast', sunAzimuth: 120, lightElevation: 40, sunIntensity: 0.6, skyIntensity: 1.0, envIntensity: 1.1, exposure: 1.0, haze: 0.0003, night: false, water: { deep: '#0c2633', scatter: '#3a5a62' } },
-  { id: 'foggy-morning', label: 'Foggy morning', sunAzimuth: 80, lightElevation: 25, sunIntensity: 0.5, skyIntensity: 1.0, envIntensity: 1.1, exposure: 1.0, haze: 0.0016, night: false, water: { deep: '#0f2a33', scatter: '#4a6a70' } },
+  { id: 'sunrise', label: 'Sunrise', sunAzimuth: 48, lightElevation: 4, sunIntensity: 2.0, skyIntensity: 0.75, envIntensity: 1, exposure: 1.05, haze: 0.00009, night: false, water: { deep: '#0b2a3d', scatter: '#3f6f7c' } },
+  { id: 'midday', label: 'Midday', sunAzimuth: 150, lightElevation: 48, sunIntensity: 3.4, skyIntensity: 1.05, envIntensity: 1, exposure: 0.92, haze: 0.00006, night: false, water: { deep: '#06314a', scatter: '#1f7d8c' } },
+  { id: 'golden-hour', label: 'Golden hour', sunAzimuth: 72, lightElevation: 19, sunIntensity: 3.0, skyIntensity: 0.9, envIntensity: 1, exposure: 0.98, haze: 0.00007, night: false, water: { deep: '#0a2a40', scatter: '#4a7f86' } },
+  { id: 'sunset', label: 'Sunset', sunAzimuth: 84, lightElevation: 5, sunIntensity: 2.0, skyIntensity: 0.85, envIntensity: 1, exposure: 1.05, haze: 0.00008, night: false, water: { deep: '#0a1d30', scatter: '#5a5a6e' } },
+  { id: 'blue-hour', label: 'Blue hour', sunAzimuth: 95, lightElevation: 6, sunIntensity: 0.35, skyIntensity: 0.55, envIntensity: 1, exposure: 1.25, haze: 0.00009, night: true, water: { deep: '#071624', scatter: '#2c3f5c' } },
+  { id: 'night', label: 'Night', sunAzimuth: 300, lightElevation: 40, sunIntensity: 0.12, skyIntensity: 0.06, envIntensity: 1, exposure: 1.35, haze: 0.0001, night: true, water: { deep: '#02070d', scatter: '#0d1d2b' } },
+  { id: 'overcast', label: 'Overcast', sunAzimuth: 120, lightElevation: 40, sunIntensity: 0.6, skyIntensity: 1.0, envIntensity: 1.1, exposure: 1.0, haze: 0.00022, night: false, water: { deep: '#0c2633', scatter: '#3a5a62' } },
+  { id: 'foggy-morning', label: 'Foggy morning', sunAzimuth: 80, lightElevation: 25, sunIntensity: 0.5, skyIntensity: 1.0, envIntensity: 1.1, exposure: 1.0, haze: 0.0009, night: false, water: { deep: '#0f2a33', scatter: '#4a6a70' } },
 ];
 
 export interface LocationPreset {

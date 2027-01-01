@@ -19,6 +19,8 @@ const PRIORITIES: { id: Preferences['priority']; label: string }[] = [
   { id: 'efficiency', label: 'Efficiency' },
 ];
 const BUDGETS = [0, 5_000_000, 20_000_000, 50_000_000, 120_000_000, 300_000_000];
+/** Below this score a yacht is listed without a percentage: it does not fit the brief. */
+const MIN_MATCH = 20;
 
 function Choice<T extends string | number>({ legend, value, options, onChange }: { legend: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   return (
@@ -72,20 +74,31 @@ export default function YachtFinder() {
                 <p className="font-display text-3xl text-navy-900">
                   {i + 1}. {r.yacht.name}
                 </p>
-                <p className="text-sm font-semibold text-navy-700" aria-label={`Match ${r.score} out of 100`}>
-                  {r.score}% match
-                </p>
+                {r.score >= MIN_MATCH ? (
+                  <p className="shrink-0 text-sm font-semibold text-navy-700" aria-label={`Match ${r.score} out of 100`}>
+                    {r.score}% match
+                  </p>
+                ) : (
+                  <p className="shrink-0 text-sm text-navy-500">Outside this brief</p>
+                )}
               </div>
-              <div className="mt-2 h-1 bg-navy-900/10" aria-hidden>
-                <div className="h-1 bg-champagne-500" style={{ width: `${r.score}%` }} />
+              <div className="mt-2 h-px bg-navy-900/15" aria-hidden>
+                <div className="-mt-px h-0.5 bg-champagne-500" style={{ width: `${r.score}%` }} />
               </div>
-              <ul className="mt-3 space-y-1 text-sm text-navy-700">
+              <ul className="mt-4 space-y-1.5 text-sm text-navy-700">
                 {r.reasons.map((x) => (
-                  <li key={x}>✓ {x}</li>
+                  <li key={x} className="flex gap-3">
+                    <span aria-hidden className="mt-[0.6rem] h-px w-3 shrink-0 bg-champagne-600" />
+                    {x}
+                  </li>
                 ))}
                 {r.caveats.map((x) => (
-                  <li key={x} className="text-navy-500">
-                    — {x}
+                  <li key={x} className="flex gap-3 text-navy-500">
+                    <span aria-hidden className="mt-[0.6rem] h-px w-3 shrink-0 bg-navy-400" />
+                    <span>
+                      <span className="sr-only">Consider: </span>
+                      {x}
+                    </span>
                   </li>
                 ))}
               </ul>

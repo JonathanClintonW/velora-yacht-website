@@ -66,6 +66,6 @@ export const x85: YachtDefinition = {
     bowFullness: 0.45,
     bootstripe: { y: 0.4, height: 0.25 },
   },
-  exterior: { railing: 'glass', glassBands: true, sprayRails: false, hullWindows: true, overhang: 1.6, domes: 4 },
+  exterior: { railing: 'glass', glassBands: true, sprayRails: false, hullWindows: true, overhang: 1.6, domes: 4, frontRake: 30, fascia: 0.42, hullWindowStyle: 'rounded' },
   defaultCollection: 'midnight-luxury',
 };
