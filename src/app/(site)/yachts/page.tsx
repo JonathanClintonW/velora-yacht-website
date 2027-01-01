@@ -25,7 +25,7 @@ export default function CollectionPage() {
         title="Six yachts. One horizon."
         intro={
           <p>
-            From the 18-metre S18 to the 85-metre X85 flagship, every VELORA is generated from its own hull lines, decks and rooms — no two models share geometry. Explore them in 3D, walk their interiors or study their plans.
+            From the 18-metre S18 to the 85-metre X85 flagship, each VELORA is drawn from its own hull lines, decks and rooms — no two models share a profile. Study them in three dimensions, walk their interiors or read their plans.
           </p>
         }
       >
@@ -40,15 +40,21 @@ export default function CollectionPage() {
       </PageHeader>
 
       <section aria-labelledby="scale-title" className="bg-navy-900 text-ivory-100">
-        <div className="container-velora py-14">
-          <h2 id="scale-title" className="eyebrow text-champagne-400">
-            To scale
-          </h2>
-          <ol className="mt-6 space-y-3">
+        <div className="container-velora py-16 md:py-20">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
+            <h2 id="scale-title" className="eyebrow text-champagne-400">
+              The collection to scale
+            </h2>
+            <p className="text-xs text-ivory-400">Side elevations at a common scale, aligned at the stern</p>
+          </div>
+          <ol className="mt-10 border-t border-ivory-100/10">
             {YACHT_LIST.map((y) => (
-              <li key={y.slug} className="grid grid-cols-[4.5rem_1fr] items-end gap-4">
-                <span className="font-display text-2xl text-ivory-50">{y.model}</span>
-                <YachtProfileSvg yacht={getCompiled(y.slug)} tone="dark" scaleLength={maxLength} align="stern" showWater={false} title={`${y.name} drawn to scale, ${y.specs.lengthM} metres`} className="h-auto w-full" />
+              <li key={y.slug} className="grid grid-cols-[3.75rem_1fr] items-end gap-4 border-b border-ivory-100/10 py-5 md:grid-cols-[7rem_1fr] md:gap-8 md:py-6">
+                <span className="font-display text-xl leading-none text-ivory-50 md:text-2xl">
+                  {y.model}
+                  <span className="mt-2 block font-sans text-xs text-ivory-400">{formatNumber(y.specs.lengthM, 1)} m</span>
+                </span>
+                <YachtProfileSvg yacht={getCompiled(y.slug)} tone="dark" scaleLength={maxLength} align="stern" showWater={false} fitHeight title={`${y.name} drawn to scale, ${y.specs.lengthM} metres`} className="h-auto w-full" />
               </li>
             ))}
           </ol>
@@ -56,51 +62,53 @@ export default function CollectionPage() {
       </section>
 
       <section aria-label="Models" className="bg-ivory-50">
-        <div className="container-velora grid gap-px bg-navy-900/10 py-px md:grid-cols-2">
-          {YACHT_LIST.map((y, i) => (
-            <article key={y.slug} className="flex flex-col bg-ivory-50 p-6 md:p-10" aria-labelledby={`y-${y.slug}`}>
-              <div className="flex items-baseline justify-between gap-4">
-                <p className="eyebrow text-champagne-700">
-                  0{i + 1} · {y.category}
-                </p>
-                <p className="text-xs text-navy-500">{formatNumber(y.specs.lengthM, 1)} m</p>
-              </div>
-              <h2 id={`y-${y.slug}`} className="mt-3 font-display text-4xl text-navy-900 md:text-5xl">
-                <Link href={`/yachts/${y.slug}/`} className="hover:text-champagne-700">
-                  {y.name}
-                </Link>
-              </h2>
-              <p className="mt-1 font-display text-xl text-navy-600 italic">{y.tagline}</p>
-              <CardVisual slug={y.slug} name={y.name} eager={i < 2} />
-              <dl className="mt-8 grid grid-cols-3 gap-4 border-t border-navy-900/10 pt-5 text-sm">
-                <div>
-                  <dt className="eyebrow text-navy-500">Guests</dt>
-                  <dd className="mt-1 text-navy-900">{y.specs.guests}</dd>
+        <div className="container-velora">
+          <div className="grid gap-px bg-navy-900/10 py-px md:grid-cols-2">
+            {YACHT_LIST.map((y, i) => (
+              <article key={y.slug} className="flex flex-col bg-ivory-50 py-12 md:py-14 md:odd:pr-12 md:even:pl-12" aria-labelledby={`y-${y.slug}`}>
+                <div className="flex items-baseline justify-between gap-4">
+                  <p className="eyebrow text-champagne-700">
+                    0{i + 1} · {y.category}
+                  </p>
+                  <p className="text-xs text-navy-500">{formatNumber(y.specs.lengthM, 1)} m</p>
                 </div>
-                <div>
-                  <dt className="eyebrow text-navy-500">Cabins</dt>
-                  <dd className="mt-1 text-navy-900">{y.specs.cabins}</dd>
+                <h2 id={`y-${y.slug}`} className="mt-3 font-display text-4xl text-navy-900 md:text-5xl">
+                  <Link href={`/yachts/${y.slug}/`} className="hover:text-champagne-700">
+                    {y.name}
+                  </Link>
+                </h2>
+                <p className="mt-1 font-display text-xl text-navy-600 italic">{y.tagline}</p>
+                <CardVisual slug={y.slug} name={y.name} eager={i < 2} />
+                <dl className="mt-8 grid grid-cols-3 gap-4 border-t border-navy-900/10 pt-5 text-sm">
+                  <div>
+                    <dt className="eyebrow text-navy-500">Guests</dt>
+                    <dd className="mt-1 text-navy-900">{y.specs.guests}</dd>
+                  </div>
+                  <div>
+                    <dt className="eyebrow text-navy-500">Cabins</dt>
+                    <dd className="mt-1 text-navy-900">{y.specs.cabins}</dd>
+                  </div>
+                  <div>
+                    <dt className="eyebrow text-navy-500">From</dt>
+                    <dd className="mt-1 text-navy-900">{formatEuro(y.specs.indicativePriceEur, true)}*</dd>
+                  </div>
+                </dl>
+                <p className="mt-5 text-sm leading-relaxed text-navy-700">{y.description[0]}</p>
+                <div className="mt-auto flex flex-wrap gap-2 pt-8">
+                  <ButtonLink href={`/yachts/${y.slug}/`} variant="light" size="sm" aria-label={`Discover the ${y.name}`}>
+                    Discover
+                  </ButtonLink>
+                  <ButtonLink href={`/showroom/?yacht=${y.slug}`} variant="outline-dark" size="sm" aria-label={`View the ${y.name} in the 3D showroom`}>
+                    3D showroom
+                  </ButtonLink>
+                  <FavoriteButton slug={y.slug} />
+                  <CompareToggle slug={y.slug} />
                 </div>
-                <div>
-                  <dt className="eyebrow text-navy-500">From</dt>
-                  <dd className="mt-1 text-navy-900">{formatEuro(y.specs.indicativePriceEur, true)}*</dd>
-                </div>
-              </dl>
-              <p className="mt-5 text-sm leading-relaxed text-navy-700">{y.description[0]}</p>
-              <div className="mt-auto flex flex-wrap gap-2 pt-8">
-                <ButtonLink href={`/yachts/${y.slug}/`} variant="light" size="sm" aria-label={`Discover the ${y.name}`}>
-                  Discover
-                </ButtonLink>
-                <ButtonLink href={`/showroom/?yacht=${y.slug}`} variant="outline-dark" size="sm" aria-label={`View the ${y.name} in the 3D showroom`}>
-                  3D showroom
-                </ButtonLink>
-                <FavoriteButton slug={y.slug} />
-                <CompareToggle slug={y.slug} />
-              </div>
-            </article>
-          ))}
+              </article>
+            ))}
+          </div>
         </div>
-        <p className="container-velora py-8 text-xs text-navy-600">* {SITE.disclaimer}</p>
+        <p className="container-velora py-10 text-xs text-navy-600">* {SITE.disclaimer}</p>
       </section>
       <CompareBar />
     </>

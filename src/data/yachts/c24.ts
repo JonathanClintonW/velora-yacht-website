@@ -67,6 +67,6 @@ export const c24: YachtDefinition = {
     bootstripe: { y: 0.25, height: 0.14 },
     sprayRails: [0.24],
   },
-  exterior: { railing: 'stanchion', glassBands: true, sprayRails: true, hullWindows: true, overhang: 0.5, domes: 1 },
+  exterior: { railing: 'stanchion', glassBands: true, sprayRails: true, hullWindows: true, overhang: 0.5, domes: 1, frontRake: 32, fascia: 0.22, hullWindowStyle: 'swept' },
   defaultCollection: 'coastal-serenity',
 };

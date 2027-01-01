@@ -108,11 +108,10 @@ export default function HomeScene({ slug = 'g60', onReady }: { slug?: YachtSlug;
     setEnv({ time: 'golden-hour', location: 'mediterranean', waves: 0.3, wind: 0.25, haze: 0.15 });
     return () => useInteractions.getState().setNight(false);
   }, [setEnv]);
-  const compiled = useScene((s) => s.compiled);
   return (
     <ExperienceCanvas label={`Cinematic 3D presentation of the ${def.name} at sea`} className="h-full w-full" camera={{ fov: 34, position: [-200, 4, 120] }}>
       <SkyRig shadowExtent={def.hull.length * 0.62 + 6} />
-      <Ocean hull={compiled?.hull.waterlineEllipse()} />
+      <Ocean />
       <Terrain />
       <YachtModel slug={slug} materials={config.materials} onReady={onReady} />
       <Director slug={slug} />

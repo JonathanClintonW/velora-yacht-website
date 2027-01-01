@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function FinderPage() {
   return (
     <>
-      <PageHeader eyebrow="Yacht finder" title="Which VELORA is yours?" intro={<p>Answer five questions. Recommendations update instantly and explain exactly why each yacht ranks where it does. Nothing you choose leaves your browser.</p>} />
+      <PageHeader eyebrow="Yacht finder" title="Which VELORA is yours?" intro={<p>Five questions about how you would spend your time at sea. The collection is ranked as you answer, with the reasoning shown for every model. Your answers stay on this device.</p>} />
       <section className="bg-ivory-100 text-navy-900" aria-label="Yacht finder">
         <div className="container-velora py-16 md:py-20">
           <YachtFinder />

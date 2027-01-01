@@ -25,7 +25,8 @@ import {
   type DoorObject,
   type FixtureSet,
 } from './architecture';
-import { buildAnchors, buildDeckHardware, buildFeatures, buildNavLights, buildRunningGear, type AnimatedPart } from './equipment';
+import { buildAnchors, buildDeckHardware, buildFeatures, buildNavLights, buildRunningGear, buildStemBand, type AnimatedPart } from './equipment';
+import { buildFacade } from './facade';
 import { buildFurnitureItem } from './furniture';
 import { buildContactShadows, instantiateModels, planModels } from './models';
 
@@ -63,7 +64,8 @@ const nextFrame = () =>
 
 function addMeshes(group: THREE.Group, meshes: THREE.Mesh[], shadows = true): void {
   for (const m of meshes) {
-    m.castShadow = shadows && m.userData.surface !== 'glassInner' && m.userData.surface !== 'railGlass';
+    const surface = m.userData.surface as string | undefined;
+    m.castShadow = shadows && surface !== 'glassInner' && surface !== 'railGlass' && surface !== 'glassOuter' && surface !== 'glassFrit';
     m.receiveShadow = shadows;
     group.add(m);
   }
@@ -147,6 +149,7 @@ export async function buildYacht(
     openings: compiled.openings,
     sprayRails: def.exterior.sprayRails ? def.hull.sprayRails : undefined,
     windows: def.exterior.hullWindows ? compiled.hullWindows : [],
+    windowStyle: def.exterior.hullWindowStyle,
   });
   const lod = new THREE.LOD();
   lod.name = 'hull-lod';
@@ -172,22 +175,36 @@ export async function buildYacht(
   hullBucket.add('railing', hullHigh.rubRail);
   for (const rail of hullHigh.rails) hullBucket.add('hull', rail);
   for (const w of hullHigh.windows) hullBucket.add('glassOuter', w);
+  for (const w of hullHigh.frits) hullBucket.add('glassFrit', w);
   buildRunningGear(hullModel, hullBucket, detail);
   buildAnchors(hullModel, hullBucket);
+  buildStemBand(hullModel, hullBucket);
   addMeshes(hullGroup, hullBucket.build(library, { name: 'hull' }));
 
   // Hinged hull panels (garage doors, balconies) and the transom platform.
+  // Their geometry stays in hull coordinates (the hull shader paints the boot
+  // stripe and antifouling by hull-space height) and the hinge rotation is
+  // applied through the pivot's matrix: T(hinge) · R · T(−hinge).
+  const hinged = (pivot: THREE.Group, hinge: THREE.Vector3, axis: THREE.Vector3) => {
+    pivot.matrixAutoUpdate = false;
+    const q = new THREE.Quaternion();
+    const t = new THREE.Vector3();
+    return (angle: number) => {
+      q.setFromAxisAngle(axis, angle);
+      t.copy(hinge).applyQuaternion(q);
+      pivot.matrix.makeRotationFromQuaternion(q).setPosition(hinge.x - t.x, hinge.y - t.y, hinge.z - t.z);
+      pivot.matrixWorldNeedsUpdate = true;
+    };
+  };
   for (const panel of hullHigh.panels) {
     const pivot = new THREE.Group();
-    pivot.position.copy(panel.hingeA);
     const axis = new THREE.Vector3().subVectors(panel.hingeB, panel.hingeA).normalize();
-    const geo = panel.geometry;
-    geo.translate(-panel.hingeA.x, -panel.hingeA.y, -panel.hingeA.z);
-    const mesh = new THREE.Mesh(geo, library.get('hull'));
+    const mesh = new THREE.Mesh(panel.geometry, library.get('hull'));
     mesh.castShadow = true;
     pivot.add(mesh);
     hullGroup.add(pivot);
-    const q = new THREE.Quaternion();
+    const swing = hinged(pivot, panel.hingeA.clone(), axis);
+    swing(0);
     animated.set(panel.opening.id, {
       id: panel.opening.id,
       kind: 'opening',
@@ -197,8 +214,7 @@ export async function buildYacht(
       target: 0,
       apply(a) {
         this.amount = a;
-        q.setFromAxisAngle(axis, panel.openAngle * a);
-        pivot.quaternion.copy(q);
+        swing(panel.openAngle * a);
       },
     });
   }
@@ -206,15 +222,19 @@ export async function buildYacht(
   if (transomOpening) {
     const [z0, z1] = transomOpening.span;
     const [y0, y1] = transomOpening.y;
+    const zc = (z0 + z1) / 2;
     const pivot = new THREE.Group();
-    pivot.position.set(hullModel.xAft, y0, (z0 + z1) / 2);
-    const platform = new THREE.Mesh(new THREE.BoxGeometry(0.12, y1 - y0, z1 - z0), library.get('hull'));
-    platform.position.set(-0.06, (y1 - y0) / 2, 0);
-    const teak = new THREE.Mesh(new THREE.BoxGeometry(0.02, y1 - y0 - 0.1, z1 - z0 - 0.1), library.get('deck'));
-    teak.position.set(0.01, (y1 - y0) / 2, 0);
+    const platformGeo = new THREE.BoxGeometry(0.12, y1 - y0, z1 - z0);
+    platformGeo.translate(hullModel.xAft - 0.06, (y0 + y1) / 2, zc);
+    const teakGeo = new THREE.BoxGeometry(0.02, y1 - y0 - 0.1, z1 - z0 - 0.1);
+    teakGeo.translate(hullModel.xAft + 0.01, (y0 + y1) / 2, zc);
+    const platform = new THREE.Mesh(platformGeo, library.get('hull'));
+    const teak = new THREE.Mesh(teakGeo, library.get('deck'));
     platform.castShadow = true;
     pivot.add(platform, teak);
     hullGroup.add(pivot);
+    const swing = hinged(pivot, new THREE.Vector3(hullModel.xAft, y0, zc), new THREE.Vector3(0, 0, 1));
+    swing(0);
     animated.set(transomOpening.id, {
       id: transomOpening.id,
       kind: 'opening',
@@ -224,7 +244,7 @@ export async function buildYacht(
       target: 0,
       apply(a) {
         this.amount = a;
-        pivot.rotation.z = (Math.PI / 2) * a;
+        swing((Math.PI / 2) * a);
       },
     });
   }
@@ -246,8 +266,9 @@ export async function buildYacht(
     const shellBucket = new GeometryBucket();
     const interiorBucket = new GeometryBucket();
     // Structure, walls and open floors are part of the always-visible shell.
-    buildDeckStructure(compiled, deck, hullModel, shellBucket);
+    buildDeckStructure(compiled, deck, hullModel, shellBucket, def.exterior.fascia ?? 0);
     buildWalls(deck, rooms, { shell: shellBucket, interior: interiorBucket });
+    buildFacade(deck, shellBucket);
     buildFloors(compiled, deck, { shell: shellBucket, interior: interiorBucket });
     buildRailings(collectRailSegments(compiled, deck, hullModel), deck.def.railing, shellBucket, detail);
     for (const stair of compiled.stairs) {
@@ -290,7 +311,7 @@ export async function buildYacht(
     }
     addMeshes(shell, shellBucket.build(library, { name: `shell:${deck.id}` }));
     const roofBucket = new GeometryBucket();
-    buildRoofs(compiled, deck, def.exterior.overhang, roofBucket);
+    buildRoofs(compiled, deck, def.exterior.overhang, roofBucket, def.exterior.fascia ?? 0);
     addMeshes(roofs, roofBucket.build(library, { name: `roof:${deck.id}` }));
     shell.add(roofs);
     root.add(shell);
@@ -414,9 +435,9 @@ export async function buildYacht(
     // Ceilings, coves and downlights live in their own group so cutaway views can hide them.
     const ceilingBucket = new GeometryBucket();
     buildCeilings(compiled, deck, ceilingBucket);
-    buildCoves(deck, ceilingBucket);
+    buildCoves(deck, ceilingBucket, compiled);
     addMeshes(build.ceilings, ceilingBucket.build(library, { name: `ceiling:${deck.id}`, castShadow: false }), false);
-    const fixtures = buildDownlights(deck, library.get('fixture'));
+    const fixtures = buildDownlights(deck, library.get('fixture'), compiled);
     if (fixtures) {
       build.ceilings.add(fixtures.mesh);
       build.fixtures = fixtures;

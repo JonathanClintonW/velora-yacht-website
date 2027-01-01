@@ -205,6 +205,8 @@ export interface DeckDef {
   slabThickness?: number;
   outline: DeckOutlineDef;
   railing: RailingStyle;
+  /** Railing height above the deck in metres (default 1.0; sport yachts use low bow rails). */
+  railHeight?: number;
   rooms: RoomDef[];
   doors: DoorDef[];
   features?: ExteriorFeature[];
@@ -237,6 +239,16 @@ export interface ExteriorStyle {
   overhang: number;
   /** Additional antenna and dome clusters. */
   domes: number;
+  /**
+   * Rake of forward-facing glazing in degrees from vertical. Positive leans
+   * the glass aft at the top (a classic swept windscreen); negative leans it
+   * forward (the reverse-raked bridge windows of an explorer).
+   */
+  frontRake?: number;
+  /** Depth of the sculpted deck-edge fascia ("eyebrow") on superstructure decks, metres. */
+  fascia?: number;
+  /** Outline of the hull windows: raked parallelograms, radiused ends or square ends. */
+  hullWindowStyle?: 'swept' | 'rounded' | 'rect';
 }
 
 export interface DeckPlanData {

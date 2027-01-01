@@ -231,6 +231,78 @@ export function segmentBox(a: Vec2, b: Vec2, y0: number, y1: number, t: number, 
   return geo;
 }
 
+/**
+ * Elliptical loft along a smooth path: each cross-section is an ellipse whose
+ * major axis follows `major` (projected into the section plane), so a leg can
+ * be an aerofoil-like blade rather than a round tube. Radii are interpolated
+ * along the path (index 0 at the start, last at the end) and the ends are capped.
+ */
+export function ellipseLoft(
+  path: THREE.Vector3[],
+  radii: [number, number][],
+  major: THREE.Vector3 = new THREE.Vector3(1, 0, 0),
+  segments = 24,
+  radial = 16,
+): THREE.BufferGeometry {
+  const curve = new THREE.CatmullRomCurve3(path, false, 'centripetal', 0.5);
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const ring = radial + 1;
+  const radiusAt = (t: number): [number, number] => {
+    const f = t * (radii.length - 1);
+    const i = Math.min(radii.length - 2, Math.floor(f));
+    const k = f - i;
+    const a = radii[i]!;
+    const b = radii[Math.min(radii.length - 1, i + 1)]!;
+    return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+  };
+  const tangent = new THREE.Vector3();
+  const u = new THREE.Vector3();
+  const v = new THREE.Vector3();
+  const centres: THREE.Vector3[] = [];
+  for (let s = 0; s <= segments; s++) {
+    const t = s / segments;
+    const c = curve.getPointAt(t);
+    centres.push(c);
+    curve.getTangentAt(t, tangent);
+    u.copy(major).addScaledVector(tangent, -major.dot(tangent));
+    if (u.lengthSq() < 1e-6) u.set(0, 1, 0).addScaledVector(tangent, -tangent.y);
+    u.normalize();
+    v.crossVectors(tangent, u).normalize();
+    const [ra, rb] = radii.length === 1 ? radii[0]! : radiusAt(t);
+    for (let j = 0; j <= radial; j++) {
+      const a = (j / radial) * Math.PI * 2;
+      pos.push(c.x + u.x * Math.cos(a) * ra + v.x * Math.sin(a) * rb, c.y + u.y * Math.cos(a) * ra + v.y * Math.sin(a) * rb, c.z + u.z * Math.cos(a) * ra + v.z * Math.sin(a) * rb);
+    }
+  }
+  for (let s = 0; s < segments; s++) {
+    for (let j = 0; j < radial; j++) {
+      const a = s * ring + j;
+      const b = a + ring;
+      idx.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+  }
+  // End caps (fans to the centre).
+  for (const [s, flip] of [
+    [0, true],
+    [segments, false],
+  ] as const) {
+    const centre = pos.length / 3;
+    const c = centres[s]!;
+    pos.push(c.x, c.y, c.z);
+    for (let j = 0; j < radial; j++) {
+      const a = s * ring + j;
+      if (flip) idx.push(centre, a + 1, a);
+      else idx.push(centre, a, a + 1);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 /** Smooth closed or open tube through 3D points. */
 export function tube(points: THREE.Vector3[], radius: number, closed = false, radial = 8): THREE.BufferGeometry {
   if (points.length < 2) return new THREE.BufferGeometry();

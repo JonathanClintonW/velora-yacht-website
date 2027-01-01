@@ -9,6 +9,8 @@
  *   PERF_YACHTS=s18,x85    subset of yachts
  *   PERF_TIERS=low,ultra   subset of tiers
  *   PERF_HEADED=1          run a visible browser (more realistic frame pacing)
+ *   PERF_UNCAPPED=1        disable vsync and the frame-rate limit, so frame times show
+ *                          the real rendering cost on GPUs that hit the display cap
  *
  * Results depend on the GPU, driver, browser and display; the script prints
  * the WebGL renderer string so measurements can be compared fairly.
@@ -38,7 +40,10 @@ async function waitForServer() {
   throw new Error('Static server did not start. Run `npm run build` first.');
 }
 
-const gpuArgs = process.platform === 'win32' ? ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--ignore-gpu-blocklist', '--enable-gpu'];
+const gpuArgs = [
+  ...(process.platform === 'win32' ? ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--ignore-gpu-blocklist', '--enable-gpu']),
+  ...(process.env.PERF_UNCAPPED ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : []),
+];
 
 async function sampleFrames(page, ms) {
   return page.evaluate(
@@ -91,7 +96,8 @@ async function measure(browser, tier, slug, mode) {
 
 async function main() {
   await waitForServer();
-  const browser = await chromium.launch({ headless: !process.env.PERF_HEADED, args: gpuArgs });
+  // CHROME_PATH runs an installed Chrome instead of Playwright's bundled Chromium.
+  const browser = await chromium.launch({ headless: !process.env.PERF_HEADED, args: gpuArgs, executablePath: process.env.CHROME_PATH || undefined });
   const rows = [];
   let renderer = '';
   for (const mode of ['showroom', 'walkthrough']) {

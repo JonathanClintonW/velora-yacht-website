@@ -5,7 +5,7 @@ import Logo from './Logo';
 
 export default function SiteFooter() {
   return (
-    <footer className="bg-navy-950 text-ivory-200 print-hidden">
+    <footer className="border-t border-ivory-100/10 bg-navy-950 text-ivory-200 print-hidden">
       <div className="container-velora grid gap-12 py-16 md:grid-cols-[1.4fr_repeat(3,1fr)] md:py-20">
         <div>
           <Logo />

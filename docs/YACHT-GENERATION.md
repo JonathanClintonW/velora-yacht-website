@@ -72,6 +72,7 @@ The plan also lists `stairs` (from deck, to deck, plan rect, ascent direction, s
 4. **Doors** snap to the wall piece they sit on (within 5 cm), or to the hull side for the `|z| ≥ 50` convention. Each door cuts an interval out of the wall, which becomes a door object with a frame and a leaf.
 5. **Stairs** cut openings in the floor of the upper deck and in any wall they cross (Liang–Barsky segment clipping).
 6. **Windows** are placed on boundary walls by glazing type (`full`, `band`, `porthole`, `hull`, `none`). Adjacent hull windows are merged into long glazing bands.
+   **Facade** (`computeFacade`). Walls between an enclosed room and the outside are marked as exterior. Each deck gets one glazing band, from the lowest sill to the highest head of its exterior windows, so the dark bands line up across the superstructure. Forward-facing walls are raked by `exterior.frontRake`: positive values sweep the glass aft over a plinth, and only as far as leaves a 1.2 m walkway in front. The plinth is added to collision. Negative values (the explorer) lean the glass forward under a brow.
 7. **Furnishing** (`furnish.ts`). Each room kind has a recipe: beds against the longest solid wall, sofas facing screens, dining tables centred, vanities on bathroom walls, helm consoles at the bow-facing wall, and so on.
    - The `Placer` searches the room's largest inner rectangle, using slices scored by proportion.
    - It respects keep-out zones (door swings, stair approaches, open-deck transitions) and shrinks against walls.
@@ -89,10 +90,10 @@ The plan also lists `stairs` (from deck, to deck, plan rect, ascent direction, s
 
 | Stage | Module | Content |
 | --- | --- | --- |
-| Hull | `hullMesh.ts` | Shell (2 LODs), transom, rails, hull windows, openings, running gear, anchors, nameplate (CanvasTexture with the visitor's yacht name) |
-| Decks | `architecture.ts` | Deck slabs with teak, bulwarks, railings (glass, stainless or cable), stairs, roofs, overhangs |
-| Superstructure | `architecture.ts` | Walls as merged boxes, windows (frames and glass), doors (animated), ceilings, downlights (instanced), light coves |
-| Equipment | `equipment.ts` | Mast, radar, domes, tender (a small HullModel), crane, pool, jacuzzi, helipad, sun pads, hardtop, bimini, windshield, navigation lights |
+| Hull | `hullMesh.ts`, `equipment.ts` | Shell (2 LODs), transom, rub rail and stainless stem band, hull windows shaped per design (`swept` raked parallelograms, `rounded` stadium ends or `rect`) with black frit borders, hinged openings, running gear, anchors seated in recessed pockets, nameplate (CanvasTexture with the visitor's yacht name) |
+| Decks | `architecture.ts` | Deck slabs with teak, a sculpted deck-edge fascia (white margin board, rounded top edge, tucked knife-edge face) swept along every superstructure deck and roof, bulwarks, railings chained into continuous runs with evenly spaced stanchions, slim hull-painted swim platforms, stairs, roofs, overhangs |
+| Superstructure | `architecture.ts`, `facade.ts` | Walls as merged boxes, windows (frames and glass), doors (animated), coffered ceilings (dropped soffit band with a concealed LED cove), downlights (instanced). Exterior walls are dressed by the **facade**: one continuous band of dark coated glass per deck (black-fritted over structure), mitred exactly at corners, with swept windscreens on a plinth or reverse-raked bridge glass under a brow on forward walls |
+| Equipment | `equipment.ts` | Radar arches lofted from elliptical blade sections, tapered masts with platforms and radomes on pedestals, tender (a small HullModel), crane, pool, jacuzzi, helipad, sun pads, a crowned hardtop lofted from a superellipse plan, a wrap-around windscreen that sweeps up to it, electric sunshade, horn cleats, navigation lights |
 | Interiors (lazy) | `furniture.ts` | Beds, sofas, tables, chairs, consoles, screens, vanities, galley units, plants, lamps… |
 
 All static geometry goes into a `GeometryBucket` keyed by surface (`hullPaint`, `teak`, `glass`, `stainless`, `fabric`…). At the end, each bucket is merged into one mesh with world-space UVs. A whole deck therefore draws in a few dozen calls, whatever its furniture count. Repeated small items (downlights, deck hardware) use `InstancedMesh`.
@@ -112,6 +113,7 @@ The generation is deterministic: seeded random generators (`createRandom`) drive
 | Furniture rules for a room type | `furnish.ts` recipes |
 | Furniture appearance | `engine/yachts/furniture.ts` |
 | Exterior equipment | `engine/yachts/equipment.ts` and `exterior` in the yacht definition |
+| Superstructure character | `exterior.frontRake` (windscreen rake in degrees), `exterior.fascia` (deck-edge fascia depth) and `exterior.hullWindowStyle` in the yacht definition; `railHeight` per deck in the deck plan |
 | Materials and palettes | `engine/materials/palette.ts`, `collections.ts` |
 
 See [ADDING-YACHTS.md](ADDING-YACHTS.md) for a worked example.

@@ -34,11 +34,15 @@ export interface WalkthroughSceneProps {
 function InteriorLights({ controller }: { controller: WalkthroughController }) {
   const quality = useQuality();
   const count = quality.interiorLights;
+  // Wide downward spotlights standing in for the room's downlights: they light
+  // the floor and furniture without painting a hot spot on the ceiling.
   const lights = useMemo(
     () =>
       Array.from({ length: count }, () => {
-        const l = new THREE.PointLight('#ffe2bd', 0, 9, 1.6);
+        const l = new THREE.SpotLight('#ffe2bd', 0, 9, 1.25, 1, 1.4);
         l.castShadow = false;
+        l.add(l.target);
+        l.target.position.set(0, -1, 0);
         return l;
       }),
     [count],
@@ -62,10 +66,10 @@ function InteriorLights({ controller }: { controller: WalkthroughController }) {
         l.intensity = 0;
         return;
       }
-      // Well below the ceiling: the fill reads as downlight pooled on the floor, not a hot spot overhead.
-      l.position.set(e.r.centroid[0], e.r.ceilingY - 0.95, e.r.centroid[1]);
-      l.distance = Math.max(5, Math.sqrt(e.r.area) * 1.6);
-      l.intensity = 2.2 + Math.min(4, e.r.area * 0.05);
+      // Just under the ceiling, aimed down: pooled light on the floor like the downlights it stands for.
+      l.position.set(e.r.centroid[0], e.r.ceilingY - 0.05, e.r.centroid[1]);
+      l.distance = Math.max(6, Math.sqrt(e.r.area) * 1.8);
+      l.intensity = 4 + Math.min(7, e.r.area * 0.09);
     });
   });
   return (
@@ -207,7 +211,7 @@ function WalkContents({ slug, materials, name, startRoom }: WalkthroughSceneProp
   return (
     <>
       <SkyRig shadowExtent={def.hull.length * 0.62 + 6} />
-      <Ocean hull={compiled?.hull.waterlineEllipse()} />
+      <Ocean />
       <Terrain />
       <YachtModel
         slug={slug}

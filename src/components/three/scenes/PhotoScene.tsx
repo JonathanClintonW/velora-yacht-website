@@ -108,7 +108,7 @@ function Studio(props: PhotoSceneProps) {
   return (
     <>
       <SkyRig shadowExtent={def.hull.length * 0.62 + 6} />
-      <Ocean hull={compiled?.hull.waterlineEllipse()} />
+      <Ocean />
       <Terrain />
       <YachtModel slug={props.slug} materials={props.materials} name={props.name} />
       <CameraControls ref={controls} makeDefault maxPolarAngle={Math.PI * 0.499} minDistance={1} maxDistance={def.hull.length * 6} />

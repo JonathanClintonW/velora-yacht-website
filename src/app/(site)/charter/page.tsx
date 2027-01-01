@@ -1,4 +1,4 @@
-import { Anchor, ArrowUpRight, Building2, Mountain, Sun, TreePalm, Waves, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from '@/components/ui/AppLink';
 import ConceptNotice from '@/components/sections/editorial/ConceptNotice';
@@ -23,7 +23,6 @@ export const metadata: Metadata = {
 interface Destination {
   id: LocationId;
   name: string;
-  icon: LucideIcon;
   season: string;
   text: string;
   yachts: YachtSlug[];
@@ -33,7 +32,6 @@ const DESTINATIONS: Destination[] = [
   {
     id: 'mediterranean',
     name: 'Amalfi Coast',
-    icon: Sun,
     season: 'May to October',
     text: 'Limestone cliffs rising straight from the sea off Positano, terraced lemon groves and bays so clear that the anchor chain can be followed to the seabed. Days are measured in swims and long lunches; evenings in harbour towns that come alive after dark.',
     yachts: ['c24', 'm32', 'g60'],
@@ -41,7 +39,6 @@ const DESTINATIONS: Destination[] = [
   {
     id: 'monaco',
     name: 'Monaco',
-    icon: Building2,
     season: 'April to September',
     text: 'The Riviera at its most theatrical: terraced apartments climbing to the Alpine foothills, the Rock and Port Hercule. Arrive for a weekend of dinners ashore and late returns aboard, then slip out at dawn for the quiet of the open coast.',
     yachts: ['s18', 'm32', 'x85'],
@@ -49,7 +46,6 @@ const DESTINATIONS: Destination[] = [
   {
     id: 'tropical',
     name: 'Bora Bora',
-    icon: TreePalm,
     season: 'April to October',
     text: 'A volcanic peak inside a turquoise lagoon, where the tender becomes the most-used room aboard. Snorkel the reef before breakfast, picnic on a motu at noon and anchor in the lee of Mount Otemanu for a still, starlit night.',
     yachts: ['g60', 'x85', 'e42'],
@@ -57,7 +53,6 @@ const DESTINATIONS: Destination[] = [
   {
     id: 'open-ocean',
     name: 'Open Ocean',
-    icon: Waves,
     season: 'Passages, planned to the weather',
     text: 'For guests who want the sea itself: a passage between island groups, or a crossing with nothing but horizon in every direction. Watches under the stars, a galley that never quite closes and the profound quiet of being far from land.',
     yachts: ['e42', 'x85'],
@@ -65,7 +60,6 @@ const DESTINATIONS: Destination[] = [
   {
     id: 'fjord',
     name: 'Geirangerfjord',
-    icon: Mountain,
     season: 'June to August',
     text: 'Sheer walls more than a kilometre high, waterfalls falling straight into still, dark water and the long light of a northern summer. Explore by tender and kayak, hike to a viewpoint, then return to a warm saloon as the evening refuses to end.',
     yachts: ['e42', 'g60'],
@@ -73,7 +67,6 @@ const DESTINATIONS: Destination[] = [
   {
     id: 'harbor',
     name: 'Portofino',
-    icon: Anchor,
     season: 'April to October',
     text: 'A small, perfect harbour beneath the wooded promontory of Monte di Portofino, with coves on either side reachable only from the sea. Ideal for a first charter, a family gathering or a celebration that deserves complete privacy.',
     yachts: ['s18', 'c24', 'm32'],
@@ -174,15 +167,11 @@ export default function CharterPage() {
       >
         <ul className="grid gap-x-12 md:grid-cols-2 xl:grid-cols-3">
           {DESTINATIONS.map((destination, i) => {
-            const Icon = destination.icon;
             return (
               <li key={destination.id} className="flex flex-col border-t border-navy-900/10 pt-8 pb-14">
-                <div className="flex items-center justify-between">
-                  <span aria-hidden="true" className="font-display text-lg text-champagne-700 tabular-nums">
-                    {String(i + 1).padStart(2, '0')}
-                  </span>
-                  <Icon aria-hidden="true" className="size-5 text-champagne-700" strokeWidth={1.25} />
-                </div>
+                <span aria-hidden="true" className="font-display text-lg text-champagne-700 tabular-nums">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
                 <h3 className="mt-6 font-display text-3xl leading-tight font-light md:text-4xl">{destination.name}</h3>
                 <p className="eyebrow mt-3 text-champagne-700">Season · {destination.season}</p>
                 <p className="mt-5 leading-relaxed text-pretty text-navy-700">{destination.text}</p>

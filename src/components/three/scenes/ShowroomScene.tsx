@@ -162,7 +162,7 @@ function ShowroomContents(props: ShowroomSceneProps) {
       {props.envMode === 'ocean' ? (
         <>
           <SkyRig shadowExtent={shadowExtent} />
-          <Ocean hull={compiled?.hull.waterlineEllipse()} />
+          <Ocean />
           <Terrain />
         </>
       ) : (

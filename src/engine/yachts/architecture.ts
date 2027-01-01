@@ -17,7 +17,7 @@ import {
   simplifyPolygon,
 } from '../core/math';
 import type { HullModel } from '../geometry/hullModel';
-import { box, GeometryBucket, planShape, planSlab, rod, roundedBox, segmentBox, wallQuad } from '../geometry/kit';
+import { box, cylinder, GeometryBucket, planShape, planSlab, rod, roundedBox, segmentBox, tube, wallQuad } from '../geometry/kit';
 import type { CompiledDeck, CompiledDoor, CompiledRoom, CompiledStair, CompiledYacht, WallSegment } from '../interiors/types';
 import { pointOnSegment, solidIntervals } from '../interiors/walls';
 import type { SurfaceKey } from '../materials/library';
@@ -240,25 +240,160 @@ export function buildFloors(yacht: CompiledYacht, deck: CompiledDeck, targets: W
 }
 
 /** Ceiling panels of enclosed rooms, with openings where stairs rise through them. */
+/**
+ * Coffered ceiling of a room: a dropped soffit band around the perimeter
+ * (where yachts hide air conditioning and wiring) with a concealed LED cove
+ * washing the raised centre panel. Null for small, service or stair rooms.
+ */
+export function cofferOf(yacht: CompiledYacht, room: CompiledRoom): { inner: PlanRect; y: number } | null {
+  if (!room.enclosed || room.area < 9) return null;
+  if (['bath', 'corridor', 'storage', 'garage', 'crew', 'galley', 'atrium', 'gym'].includes(room.kind)) return null;
+  const [x0, x1, z0, z1] = room.inner;
+  if (yacht.stairs.some((s) => s.lower === room.deckId && s.rect[0] < x1 && s.rect[1] > x0 && s.rect[2] < z1 && s.rect[3] > z0)) return null;
+  const band = room.area > 30 ? 0.55 : 0.38;
+  if (x1 - x0 < band * 2 + 1.2 || z1 - z0 < band * 2 + 1.2) return null;
+  return { inner: [x0 + band, x1 - band, z0 + band, z1 - band], y: room.ceilingY - 0.15 };
+}
+
 export function buildCeilings(yacht: CompiledYacht, deck: CompiledDeck, bucket: GeometryBucket): void {
   const holesUp = yacht.stairs.filter((s) => s.lower === deck.id).map((s) => s.rect);
   for (const room of deck.rooms) {
     if (!room.enclosed) continue;
     for (const piece of subtractRects(room.polygon, holesUp)) bucket.add('ceiling', planShape(piece, room.ceilingY - 0.002, [], true));
+    const coffer = cofferOf(yacht, room);
+    if (!coffer) continue;
+    const [ix0, ix1, iz0, iz1] = coffer.inner;
+    const ring: Vec2[] = [
+      [ix0, iz0],
+      [ix1, iz0],
+      [ix1, iz1],
+      [ix0, iz1],
+    ];
+    // Soffit underside, its inward-facing lip, and the LED strip hidden behind the lip.
+    bucket.add('ceiling', planShape(room.polygon, coffer.y, [ring], true));
+    for (let i = 0; i < 4; i++) {
+      const a = ring[i]!;
+      const b = ring[(i + 1) % 4]!;
+      bucket.add('ceiling', wallQuad(a, b, coffer.y, coffer.y + 0.09, true));
+      const dir: Vec2 = [b[0] - a[0], b[1] - a[1]];
+      const L = Math.hypot(dir[0], dir[1]) || 1;
+      const out: Vec2 = [dir[1] / L, -dir[0] / L];
+      const p: Vec2 = [a[0] + out[0] * 0.05, a[1] + out[1] * 0.05];
+      const q: Vec2 = [b[0] + out[0] * 0.05, b[1] + out[1] * 0.05];
+      bucket.add('ambient', segmentBox(p, q, coffer.y + 0.085, coffer.y + 0.1, 0.025));
+    }
   }
 }
 
-export function buildDeckStructure(yacht: CompiledYacht, deck: CompiledDeck, hull: HullModel, bucket: GeometryBucket): void {
+/**
+ * Sweeps a 2D profile along a closed plan polygon. Profile points are
+ * (outward offset from the polygon edge, height relative to `y`); each profile
+ * segment becomes its own strip, so creases stay crisp while the sweep stays
+ * smooth along curved outlines. Vertices are mitred (clamped on sharp turns).
+ */
+export function sweepProfile(poly: readonly Vec2[], profile: readonly [number, number][], y: number): THREE.BufferGeometry[] {
+  const n = poly.length;
+  if (n < 3) return [];
+  let area = 0;
+  for (let i = 0; i < n; i++) {
+    const a = poly[i]!;
+    const b = poly[(i + 1) % n]!;
+    area += a[0] * b[1] - b[0] * a[1];
+  }
+  // Outward edge normals for either winding.
+  const sign = area > 0 ? -1 : 1;
+  const edgeNormal = (i: number): Vec2 => {
+    const a = poly[i % n]!;
+    const b = poly[(i + 1) % n]!;
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    return [(sign * (b[1] - a[1])) / L, (-sign * (b[0] - a[0])) / L];
+  };
+  const miters: Vec2[] = [];
+  for (let i = 0; i < n; i++) {
+    const n0 = edgeNormal(i + n - 1);
+    const n1 = edgeNormal(i);
+    const m: Vec2 = [n0[0] + n1[0], n0[1] + n1[1]];
+    const ml = Math.hypot(m[0], m[1]) || 1;
+    const cosHalf = Math.max(0.4, ml / 2);
+    miters.push([m[0] / ml / cosHalf, m[1] / ml / cosHalf]);
+  }
+  const strips: THREE.BufferGeometry[] = [];
+  for (let k = 0; k < profile.length - 1; k++) {
+    const [o0, h0] = profile[k]!;
+    const [o1, h1] = profile[k + 1]!;
+    const pos: number[] = [];
+    const idx: number[] = [];
+    for (let i = 0; i <= n; i++) {
+      const p = poly[i % n]!;
+      const m = miters[i % n]!;
+      pos.push(p[0] + m[0] * o0, y + h0, p[1] + m[1] * o0, p[0] + m[0] * o1, y + h1, p[1] + m[1] * o1);
+    }
+    for (let i = 0; i < n; i++) {
+      const a = i * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx);
+    // Wind so the strip faces away from the polygon interior / up as the profile turns.
+    const want = new THREE.Vector3(miters[0]![0] * (h0 - h1), o1 - o0, miters[0]![1] * (h0 - h1));
+    const e1 = new THREE.Vector3(pos[3]! - pos[0]!, pos[4]! - pos[1]!, pos[5]! - pos[2]!);
+    const e2 = new THREE.Vector3(pos[6]! - pos[0]!, pos[7]! - pos[1]!, pos[8]! - pos[2]!);
+    if (e1.cross(e2).dot(want) < 0) {
+      for (let t = 0; t < idx.length; t += 3) {
+        const tmp = idx[t + 1]!;
+        idx[t + 1] = idx[t + 2]!;
+        idx[t + 2] = tmp;
+      }
+      geo.setIndex(idx);
+    }
+    geo.computeVertexNormals();
+    strips.push(geo);
+  }
+  return strips;
+}
+
+/**
+ * Sculpted deck-edge fascia: a white margin board over the teak edge, a
+ * rounded top edge and a face that tucks in toward a knife-edge bottom. It is
+ * the strong horizontal "eyebrow" of a yacht's profile and shades the glass
+ * of the deck below.
+ */
+export function buildFascia(poly: readonly Vec2[], topY: number, depth: number, bucket: GeometryBucket, surface: SurfaceKey = 'superstructure', out = 0.1): void {
+  if (depth < 0.05 || poly.length < 3) return;
+  const r = Math.min(0.035, depth * 0.2);
+  const tuck = depth * 0.16;
+  const profile: [number, number][] = [
+    [-0.07, 0.006],
+    [out - r, 0.006],
+    [out - r * 0.3, -r * 0.3],
+    [out, -r],
+    [out - tuck, -depth],
+    [0.02, -depth - 0.002],
+    [0.02, -0.05],
+  ];
+  for (const strip of sweepProfile(poly, profile, topY)) bucket.add(surface, strip);
+}
+
+/** A deck that is only a swim platform: a slim teak platform edged in hull paint, not a slab. */
+function isPlatformDeck(deck: CompiledDeck): boolean {
+  return deck.rooms.length > 0 && deck.rooms.every((r) => r.kind === 'swim-platform');
+}
+
+export function buildDeckStructure(yacht: CompiledYacht, deck: CompiledDeck, hull: HullModel, bucket: GeometryBucket, fascia = 0): void {
   const surface = deckSurface(deck);
   if (surface.length < 3) return;
   const holes = yacht.stairs.filter((s) => s.upper === deck.id).map((s) => s.rect);
-  const thickness = slabThickness(yacht, deck);
+  const platform = isPlatformDeck(deck);
+  const thickness = platform ? 0.16 : slabThickness(yacht, deck);
   const innerHoles = holes.filter((r) => rectToPolygon(r).every((p) => pointInPolygon(p, surface))).map((r) => rectToPolygon(r));
   // Structural slab (painted edges and soffit).
-  bucket.add('superstructure', planSlab(surface, deck.floorY - 0.003, thickness, innerHoles, deck.def.outline.kind === 'slab' ? 0.035 : 0));
+  bucket.add(platform ? 'hull' : 'superstructure', planSlab(surface, deck.floorY - 0.003, thickness, innerHoles, deck.def.outline.kind === 'slab' ? 0.035 : 0));
   // Teak deck surface wherever rooms do not cover it.
   for (const piece of subtractRects(surface, holes)) bucket.add('deck', planShape(piece, deck.floorY + 0.001));
   if (deck.def.outline.kind === 'hull') buildBulwark(deck, hull, surface, bucket);
+  else if (platform) buildFascia(surface, deck.floorY, 0.18, bucket, 'hull', 0.03);
+  else buildFascia(surface, deck.floorY, Math.max(thickness + 0.04, fascia), bucket);
 }
 
 /** Inner bulwark face and capping rail for decks set into the hull. */
@@ -327,7 +462,7 @@ export function collectRailSegments(yacht: CompiledYacht, deck: CompiledDeck, hu
         if (alongHull && bulwarkTop >= deck.floorY + 0.85) continue;
         if (alongHull) base = Math.max(deck.floorY, bulwarkTop);
       }
-      const height = deck.floorY + 1.0 - base;
+      const height = deck.floorY + (deck.def.railHeight ?? 1.0) - base;
       if (height < 0.15) continue;
       segs.push({ a, b, y: base, height });
     }
@@ -342,34 +477,142 @@ export function collectRailSegments(yacht: CompiledYacht, deck: CompiledDeck, hu
   return segs;
 }
 
+interface RailPoint {
+  p: Vec2;
+  base: number;
+  top: number;
+}
+
+/**
+ * Joins railing segments that share endpoints (curved deck edges are many
+ * short facets) into continuous runs, so the top rail is one smooth tube and
+ * stanchions are spaced evenly along the run instead of sprouting at every facet.
+ */
+export function chainRailSegments(segs: RailSegment[]): RailPoint[][] {
+  const key = (p: Vec2) => `${Math.round(p[0] * 40)}:${Math.round(p[1] * 40)}`;
+  const ends = new Map<string, number[]>();
+  segs.forEach((s, i) => {
+    for (const p of [s.a, s.b]) ends.set(key(p), [...(ends.get(key(p)) ?? []), i]);
+  });
+  const used = new Set<number>();
+  const compatible = (i: number, j: number) => Math.abs(segs[i]!.y - segs[j]!.y) < 0.08 && Math.abs(segs[i]!.y + segs[i]!.height - segs[j]!.y - segs[j]!.height) < 0.08;
+  const chains: RailPoint[][] = [];
+  // Open runs first (start at an end shared with no other segment), then closed loops.
+  const order = [...segs.keys()].sort((i, j) => {
+    const deg = (k: number) => Math.min((ends.get(key(segs[k]!.a))?.length ?? 1), (ends.get(key(segs[k]!.b))?.length ?? 1));
+    return deg(i) - deg(j);
+  });
+  for (const start of order) {
+    if (used.has(start)) continue;
+    used.add(start);
+    const s0 = segs[start]!;
+    const pt = (p: Vec2, s: RailSegment): RailPoint => ({ p, base: s.y, top: s.y + s.height });
+    let startEnd = s0.a;
+    const degA = ends.get(key(s0.a))?.length ?? 1;
+    const degB = ends.get(key(s0.b))?.length ?? 1;
+    if (degB < degA) startEnd = s0.b;
+    const chain: RailPoint[] = [pt(startEnd, s0), pt(startEnd === s0.a ? s0.b : s0.a, s0)];
+    let current = start;
+    for (;;) {
+      const tail = chain[chain.length - 1]!.p;
+      const next = (ends.get(key(tail)) ?? []).find((j) => !used.has(j) && compatible(current, j));
+      if (next === undefined) break;
+      used.add(next);
+      const s = segs[next]!;
+      const far = key(s.a) === key(tail) ? s.b : s.a;
+      chain.push(pt(far, s));
+      current = next;
+    }
+    chains.push(chain.filter((c, i) => i === 0 || Math.hypot(c.p[0] - chain[i - 1]!.p[0], c.p[1] - chain[i - 1]!.p[1]) > 0.01));
+  }
+  return chains.filter((c) => c.length >= 2);
+}
+
+/** Splits a run at sharp corners (rails bend smoothly along curves but meet at corners). */
+function splitAtCorners(chain: RailPoint[], maxTurn = 0.6): RailPoint[][] {
+  const out: RailPoint[][] = [];
+  let piece: RailPoint[] = [chain[0]!];
+  for (let i = 1; i < chain.length; i++) {
+    piece.push(chain[i]!);
+    if (i < chain.length - 1) {
+      const a = chain[i - 1]!.p;
+      const b = chain[i]!.p;
+      const c = chain[i + 1]!.p;
+      const turn = Math.abs(Math.atan2((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]), (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1])));
+      if (turn > maxTurn) {
+        out.push(piece);
+        piece = [chain[i]!];
+      }
+    }
+  }
+  if (piece.length >= 2) out.push(piece);
+  return out;
+}
+
+/** Positions at regular arc-length spacing along a run (both ends included). */
+function alongRun(chain: RailPoint[], spacing: number): RailPoint[] {
+  const cum = [0];
+  for (let i = 1; i < chain.length; i++) cum.push(cum[i - 1]! + Math.hypot(chain[i]!.p[0] - chain[i - 1]!.p[0], chain[i]!.p[1] - chain[i - 1]!.p[1]));
+  const total = cum[cum.length - 1]!;
+  const n = Math.max(1, Math.round(total / spacing));
+  const res: RailPoint[] = [];
+  let seg = 0;
+  for (let k = 0; k <= n; k++) {
+    const d = (k / n) * total;
+    while (seg < chain.length - 2 && cum[seg + 1]! < d) seg++;
+    const t = cum[seg + 1]! > cum[seg]! ? (d - cum[seg]!) / (cum[seg + 1]! - cum[seg]!) : 0;
+    const a = chain[seg]!;
+    const b = chain[seg + 1]!;
+    res.push({ p: [a.p[0] + (b.p[0] - a.p[0]) * t, a.p[1] + (b.p[1] - a.p[1]) * t], base: a.base + (b.base - a.base) * t, top: a.top + (b.top - a.top) * t });
+  }
+  return res;
+}
+
+function railTube(points: THREE.Vector3[], radius: number, radial: number): THREE.BufferGeometry {
+  if (points.length === 2) return rod(points[0]!, points[1]!, radius, radial);
+  return tube(points, radius, false, radial);
+}
+
 export function buildRailings(segs: RailSegment[], style: RailingStyle, bucket: GeometryBucket, detail: number): void {
   if (style === 'none') return;
-  const radial = Math.max(5, Math.round(8 * detail));
-  for (const s of segs) {
-    const len = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]);
-    if (len < 0.05) continue;
-    const top = s.y + s.height;
-    const A = new THREE.Vector3(s.a[0], top, s.a[1]);
-    const B = new THREE.Vector3(s.b[0], top, s.b[1]);
-    if (style === 'solid') {
-      bucket.add('superstructure', segmentBox(s.a, s.b, s.y, top - 0.04, 0.08));
-      bucket.add('deck', segmentBox(s.a, s.b, top - 0.04, top, 0.14));
-      continue;
+  const radial = Math.max(6, Math.round(10 * detail));
+  if (style === 'solid') {
+    // Solid bulwark with a teak capping rail.
+    for (const s of segs) {
+      const len = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]);
+      if (len < 0.05) continue;
+      const top = s.y + s.height;
+      bucket.add('superstructure', segmentBox(s.a, s.b, s.y, top - 0.05, 0.1));
+      bucket.add('deck', segmentBox(s.a, s.b, top - 0.05, top, 0.16));
     }
-    bucket.add('railing', rod(A, B, 0.024, radial));
-    const posts = Math.max(1, Math.ceil(len / (style === 'glass' ? 1.3 : 1.5)));
-    for (let i = 0; i <= posts; i++) {
-      const t = i / posts;
-      const x = s.a[0] + (s.b[0] - s.a[0]) * t;
-      const z = s.a[1] + (s.b[1] - s.a[1]) * t;
-      bucket.add('railing', rod(new THREE.Vector3(x, s.y, z), new THREE.Vector3(x, top, z), 0.018, radial));
-    }
-    if (style === 'glass') {
-      const glass = wallQuad(s.a, s.b, s.y + 0.06, top - 0.04, true);
-      bucket.add('railGlass', glass);
-    } else {
-      for (const h of [0.38, 0.68]) {
-        bucket.add('railing', rod(new THREE.Vector3(s.a[0], s.y + s.height * h, s.a[1]), new THREE.Vector3(s.b[0], s.y + s.height * h, s.b[1]), 0.006, 4));
+    return;
+  }
+  for (const run of chainRailSegments(segs)) {
+    for (const piece of splitAtCorners(run)) {
+      const at = (r: RailPoint, h: number) => new THREE.Vector3(r.p[0], r.base + (r.top - r.base) * h, r.p[1]);
+      // Continuous Ø38 mm top rail following the deck edge.
+      bucket.add('railing', railTube(piece.map((r) => at(r, 1)), 0.019, radial));
+      const posts = alongRun(piece, style === 'glass' ? 1.25 : 1.35);
+      for (const r of posts) {
+        const base = new THREE.Vector3(r.p[0], r.base, r.p[1]);
+        if (style === 'glass') {
+          // Slim flat stanchion holding the glass.
+          bucket.add('railing', rod(base, at(r, 1), 0.014, 6));
+        } else {
+          bucket.add('railing', rod(base, at(r, 1), 0.0125, radial));
+        }
+        // Base flange.
+        bucket.add('railing', cylinder(0.034, 0.038, 0.014, radial), { x: r.p[0], y: r.base + 0.007, z: r.p[1] });
+      }
+      if (style === 'glass') {
+        for (let i = 0; i < piece.length - 1; i++) {
+          const a = piece[i]!;
+          const b = piece[i + 1]!;
+          bucket.add('railGlass', wallQuad(a.p, b.p, Math.max(a.base, b.base) + 0.05, Math.min(a.top, b.top) - 0.045, true));
+        }
+      } else {
+        // Two intermediate rails.
+        for (const h of [0.36, 0.68]) bucket.add('railing', railTube(piece.map((r) => at(r, h)), 0.008, 6));
       }
     }
   }
@@ -417,6 +660,8 @@ export function buildStair(stair: CompiledStair, bucket: GeometryBucket, detail:
     stringer.rotateZ(angle * dirSign);
     if (!alongX) stringer.rotateY(Math.PI / 2);
     bucket.add(style === 'floating' ? 'darkMetal' : side, stringer, { x: mid[0], y: bottomY + rise / 2 - 0.08, z: mid[1] });
+    // A couple of steps (a short exterior rise) need no balustrade.
+    if (rise < 0.75) continue;
     // Handrail 0.9 m above the pitch line.
     const start = alongX ? edge[0] : edge[0];
     const end = alongX ? edge[1] : edge[1];
@@ -532,10 +777,11 @@ export interface FixtureSet {
   roomOf: string[];
 }
 
-export function buildDownlights(deck: CompiledDeck, material: THREE.Material): FixtureSet | null {
+export function buildDownlights(deck: CompiledDeck, material: THREE.Material, yacht?: CompiledYacht): FixtureSet | null {
   const positions: { x: number; y: number; z: number; room: string }[] = [];
   for (const room of deck.rooms) {
     if (!room.enclosed) continue;
+    const coffer = yacht ? cofferOf(yacht, room) : null;
     const [x0, x1, z0, z1] = room.inner;
     const nx = Math.max(1, Math.round((x1 - x0) / 1.7));
     const nz = Math.max(1, Math.round((z1 - z0) / 1.7));
@@ -544,7 +790,9 @@ export function buildDownlights(deck: CompiledDeck, material: THREE.Material): F
         const x = x0 + ((x1 - x0) * (i + 0.5)) / nx;
         const z = z0 + ((z1 - z0) * (j + 0.5)) / nz;
         if (!pointInPolygon([x, z], room.polygon)) continue;
-        positions.push({ x, y: room.ceilingY - 0.006, z, room: room.id });
+        // Downlights in a coffer's soffit band sit on its underside.
+        const inBand = coffer && (x < coffer.inner[0] || x > coffer.inner[1] || z < coffer.inner[2] || z > coffer.inner[3]);
+        positions.push({ x, y: inBand ? coffer.y - 0.004 : room.ceilingY - 0.006, z, room: room.id });
       }
     }
   }
@@ -567,9 +815,9 @@ export function buildDownlights(deck: CompiledDeck, material: THREE.Material): F
 }
 
 /** Recessed LED coves around enclosed rooms (ambient lighting). */
-export function buildCoves(deck: CompiledDeck, bucket: GeometryBucket): void {
+export function buildCoves(deck: CompiledDeck, bucket: GeometryBucket, yacht?: CompiledYacht): void {
   for (const room of deck.rooms) {
-    if (!room.enclosed || room.area < 3) continue;
+    if (!room.enclosed || room.area < 3 || (yacht && cofferOf(yacht, room))) continue;
     const [x0, x1, z0, z1] = room.inner;
     const y = room.ceilingY - 0.03;
     const edges: [Vec2, Vec2][] = [
@@ -598,7 +846,7 @@ export function buildCoves(deck: CompiledDeck, bucket: GeometryBucket): void {
 /* Roofs                                                               */
 /* ------------------------------------------------------------------ */
 
-export function buildRoofs(yacht: CompiledYacht, deck: CompiledDeck, overhang: number, bucket: GeometryBucket): void {
+export function buildRoofs(yacht: CompiledYacht, deck: CompiledDeck, overhang: number, bucket: GeometryBucket, fascia = 0): void {
   const surfacesAbove = yacht.decks
     .filter((d) => d.floorY > deck.floorY)
     .map((d) => ({ d, poly: deckSurface(d) }))
@@ -621,5 +869,6 @@ export function buildRoofs(yacht: CompiledYacht, deck: CompiledDeck, overhang: n
     const hull = simplifyPolygon(offsetPolygon(convexHull(pts), Math.max(0.25, overhang * 0.7)));
     const top = rooms[0]!.ceilingY + 0.24;
     bucket.add('superstructure', planSlab(hull, top, 0.24, [], 0.05));
+    buildFascia(hull, top, Math.max(0.28, fascia * 0.85), bucket);
   }
 }

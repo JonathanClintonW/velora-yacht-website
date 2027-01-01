@@ -354,7 +354,7 @@ export default function CraftsmanshipPage() {
 
         <div className="mt-20 grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-4">
-            <h3 className="font-display text-3xl font-light md:text-4xl">Six curated collections</h3>
+            <h3 className="font-display text-3xl font-light md:text-4xl">Six design collections</h3>
             <p className="mt-4 leading-relaxed text-navy-700">Each brings the materials together into a coherent mood — a starting point you can follow faithfully or depart from entirely.</p>
             <div className="mt-8">
               <ButtonLink href="/configurator/" variant="light">

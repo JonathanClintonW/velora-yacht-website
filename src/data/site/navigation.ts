@@ -14,10 +14,10 @@ export const PRIMARY_NAV: NavItem[] = [
 ];
 
 export const STORY_NAV: NavItem[] = [
-  { href: '/story/', label: 'Brand Story', description: 'Beyond the horizon since day one' },
+  { href: '/story/', label: 'Brand Story', description: 'The house, its founders and the ideas behind every line' },
   { href: '/craftsmanship/', label: 'Design & Craftsmanship', description: 'Materials, methods and makers' },
-  { href: '/ownership/', label: 'Ownership', description: 'Life as a VELORA owner' },
-  { href: '/charter/', label: 'Charter', description: 'Experience VELORA by the week' },
+  { href: '/ownership/', label: 'Ownership', description: 'From first conversation to handover, and long after' },
+  { href: '/charter/', label: 'Charter', description: 'A VELORA and her crew, by the week' },
 ];
 
 export const EXPERIENCE_NAV: NavItem[] = [

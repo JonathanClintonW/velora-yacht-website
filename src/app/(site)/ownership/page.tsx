@@ -1,4 +1,4 @@
-import { ArrowUpRight, Compass, LifeBuoy, Plus, ShieldCheck, Wrench } from 'lucide-react';
+import { ArrowUpRight, Plus } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from '@/components/ui/AppLink';
 import type { ReactNode } from 'react';
@@ -97,22 +97,18 @@ const STAGES: Stage[] = [
 
 const AFTERCARE = [
   {
-    icon: ShieldCheck,
     title: 'Warranty',
     text: 'A comprehensive builder’s warranty from the day of handover, with structural cover on hull and superstructure for considerably longer.',
   },
   {
-    icon: LifeBuoy,
     title: 'Technical support',
     text: 'Engineers who know your yacht, a line that is answered at any hour, and parts dispatched to wherever you happen to be cruising.',
   },
   {
-    icon: Compass,
     title: 'Owners’ rendezvous',
     text: 'An annual gathering in a quiet anchorage with fellow owners and the design studio — and, occasionally, a first look at something new.',
   },
   {
-    icon: Wrench,
     title: 'Brokerage & part-exchange',
     text: 'When a larger horizon calls, we help you sell, or take your yacht in part-exchange toward the next, with its full design record to hand.',
   },
@@ -370,10 +366,9 @@ export default function OwnershipPage() {
         intro="The relationship does not end on the quay. These are the services that would surround every VELORA for as long as you own it."
       >
         <ul className="grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
-          {AFTERCARE.map(({ icon: Icon, title, text }) => (
+          {AFTERCARE.map(({ title, text }) => (
             <li key={title} className="border-t border-navy-900/15 pt-8">
-              <Icon aria-hidden="true" className="size-6 text-champagne-700" strokeWidth={1.25} />
-              <h3 className="mt-6 font-display text-3xl leading-tight font-light">{title}</h3>
+              <h3 className="font-display text-3xl leading-tight font-light">{title}</h3>
               <p className="mt-3 leading-relaxed text-pretty text-navy-700">{text}</p>
             </li>
           ))}

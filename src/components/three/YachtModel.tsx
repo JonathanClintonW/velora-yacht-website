@@ -172,6 +172,15 @@ export default function YachtModel({
   const deckKey = activeDecks?.join(',') ?? '';
   useEffect(() => {
     if (!build) return;
+    // The hull shell is single-sided so views out through hull windows stay
+    // clear from inside; a cut-away looks into the hull from above, where its
+    // inner face must read as the hull side rather than vanish.
+    const hullMat = library.get('hull');
+    const side = mode === 'cutaway' ? THREE.DoubleSide : THREE.FrontSide;
+    if (hullMat.side !== side) {
+      hullMat.side = side;
+      hullMat.needsUpdate = true;
+    }
     const cut = build.decks.find((d) => d.id === cutawayDeck);
     for (const d of build.decks) {
       if (mode === 'exterior') {

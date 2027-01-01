@@ -171,6 +171,7 @@ export const s18Plan: DeckPlanData = {
       floorY: 1.95,
       ceilingHeight: 2.2,
       railing: 'stanchion',
+      railHeight: 0.62,
       outline: { kind: 'hull', inset: 0.12, sampleAbove: 0.02 },
       rooms: [
         {

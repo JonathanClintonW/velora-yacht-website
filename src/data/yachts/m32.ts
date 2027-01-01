@@ -66,6 +66,6 @@ export const m32: YachtDefinition = {
     bowFullness: 0.55,
     bootstripe: { y: 0.28, height: 0.16 },
   },
-  exterior: { railing: 'glass', glassBands: true, sprayRails: false, hullWindows: true, overhang: 0.7, domes: 2 },
+  exterior: { railing: 'glass', glassBands: true, sprayRails: false, hullWindows: true, overhang: 0.7, domes: 2, frontRake: 28, fascia: 0.28, hullWindowStyle: 'swept' },
   defaultCollection: 'mediterranean-elegance',
 };

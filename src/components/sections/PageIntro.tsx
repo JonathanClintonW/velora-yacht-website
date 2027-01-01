@@ -34,7 +34,7 @@ export default function PageHeader({
       )}
       <div className={cn('container-velora pt-16 pb-14 md:pt-24 md:pb-20', image && 'md:pt-40 md:pb-28')}>
         <p className={cn('eyebrow', tone === 'dark' ? 'text-champagne-400' : 'text-champagne-700')}>{eyebrow}</p>
-        <h1 className="mt-4 max-w-4xl font-display text-5xl leading-[1.02] text-balance md:text-7xl">{title}</h1>
+        <h1 className="mt-4 max-w-4xl font-display text-5xl leading-[1.02] font-light text-balance md:text-7xl">{title}</h1>
         {intro && <div className={cn('mt-6 max-w-2xl text-lg leading-relaxed text-pretty', tone === 'dark' ? 'text-ivory-200' : 'text-navy-700')}>{intro}</div>}
         {children && <div className="mt-8">{children}</div>}
       </div>

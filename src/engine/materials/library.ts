@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import type { QualitySettings } from '../optimization/quality';
 import { getOption, type MaterialConfig, type MaterialOption, type MaterialSlot } from './palette';
 import { assetUrl, textureAsset } from '@/data/assets';
+import { WATER_UNIFORMS } from '../environment/shaders';
 import { getTextureManager } from './textureManager';
 import type { TextureRequest } from './textures';
 
@@ -16,6 +17,7 @@ export type SurfaceKey =
   | 'hull'
   | 'superstructure'
   | 'glassOuter'
+  | 'glassFrit'
   | 'glassInner'
   | 'railGlass'
   | 'deck'
@@ -197,7 +199,25 @@ diffuseColor.rgb = mix(hullBase, uStripe, hullStripe);`,
     m.set('hull', hull);
 
     m.set('superstructure', this.physical({ color: '#f4f4f1', roughness: 0.25, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.1 }));
-    const glassOuter = this.physical({ color: '#5d6974', roughness: 0.04, metalness: 0.8, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.4, emissive: '#ffcf96', emissiveIntensity: 0 });
+    // Marine glazing is a dark tinted dielectric: almost black when seen square
+    // on, mirroring the sky more and more toward grazing angles (Fresnel). A
+    // metallic coating is only used for the mirror finishes in the configurator.
+    // Solar-control coatings lift the reflectance at normal incidence from 4 % to
+    // about 15 %: expressed as a specular colour over a near-black body.
+    const glassParams: THREE.MeshPhysicalMaterialParameters = {
+      color: '#0c1015',
+      roughness: 0.03,
+      metalness: 0.12,
+      ior: 1.52,
+      specularIntensity: 1,
+      specularColor: new THREE.Color(3.3, 3.5, 3.8),
+      clearcoat: 1,
+      clearcoatRoughness: 0.02,
+      envMapIntensity: 1.25,
+    };
+    const glassOuter = this.physical({ ...glassParams, emissive: '#ffcf96', emissiveIntensity: 0 });
+    // Black-fritted glass over structure: identical by day, never lit at night.
+    m.set('glassFrit', this.physical(glassParams));
     // At night the accommodation glows through the glass. Brightness varies per
     // pane (hashed from world position) so lit windows never look uniform.
     glassOuter.onBeforeCompile = (shader) => {
@@ -209,10 +229,13 @@ diffuseColor.rgb = mix(hullBase, uStripe, hullStripe);`,
         .replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
-vec3 paneCell = floor(vec3(vGlassWorld.x * 0.55, vGlassWorld.y * 0.35, vGlassWorld.z * 0.55));
+vec3 paneCell = floor(vec3(vGlassWorld.x * 0.42, vGlassWorld.y * 0.31, vGlassWorld.z * 0.42));
 float paneRand = fract(sin(dot(paneCell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-float paneFade = smoothstep(0.0, 1.0, fract(vGlassWorld.y * 0.35));
-totalEmissiveRadiance *= (0.35 + 0.65 * paneRand) * (0.75 + 0.25 * paneFade);`,
+// About one cabin in ten is dark; the rest vary gently in brightness, lit
+// strongest toward their ceilings (downlights and coves).
+float paneLit = step(0.1, paneRand) * (0.6 + 0.4 * paneRand);
+float paneFade = smoothstep(0.05, 0.95, fract(vGlassWorld.y * 0.31));
+totalEmissiveRadiance *= paneLit * (0.45 + 0.55 * paneFade);`,
         );
     };
     glassOuter.customProgramCacheKey = () => 'velora-glass-outer';
@@ -314,43 +337,94 @@ totalEmissiveRadiance *= (0.35 + 0.65 * paneRand) * (0.75 + 0.25 * paneFade);`,
     });
     m.set('poolWater', pool);
 
-    // View through below-waterline windows: depth gradient, caustics and drifting particles.
+    // The sea seen through below-waterline windows. Same water colours and light
+    // as the ocean (WATER_UNIFORMS): per-channel absorption with depth (red
+    // first), Snell's window toward the surface, darker water below, a soft
+    // refracted sun with drifting light shafts, and marine snow with parallax.
     const underwater = new THREE.ShaderMaterial({
-      uniforms: { uTime: this.screenUniforms.uTime, uNight: { value: 0 } },
+      uniforms: { uTime: this.screenUniforms.uTime, uNight: { value: 0 }, ...WATER_UNIFORMS },
       // Honour the water-plane clip used by the planar reflection pass.
       clipping: true,
       vertexShader: /* glsl */ `
         #include <clipping_planes_pars_vertex>
-        varying vec3 vWorld; varying vec2 vUv;
+        varying vec3 vWorld; varying vec3 vNormalW;
         void main() {
-          vUv = uv;
           vec4 w = modelMatrix * vec4(position, 1.0);
           vWorld = w.xyz;
+          vNormalW = normalize(mat3(modelMatrix) * normal);
           vec4 mvPosition = viewMatrix * w;
           gl_Position = projectionMatrix * mvPosition;
           #include <clipping_planes_vertex>
         }`,
       fragmentShader: /* glsl */ `
         #include <clipping_planes_pars_fragment>
-        uniform float uTime; uniform float uNight; varying vec3 vWorld; varying vec2 vUv;
-        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        uniform float uTime; uniform float uNight;
+        uniform vec3 uWaterDeep; uniform vec3 uWaterScatter; uniform vec3 uWaterIrradiance;
+        uniform vec3 uWaterSunColor; uniform vec3 uWaterSunDir; uniform float uWaterSunIntensity; uniform float uWaterClarity;
+        varying vec3 vWorld; varying vec3 vNormalW;
+        float uwHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+        float uwNoise(vec2 p) {
+          vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+          float a = uwHash(vec3(i, 0.0)), b = uwHash(vec3(i + vec2(1.0, 0.0), 0.0));
+          float c = uwHash(vec3(i + vec2(0.0, 1.0), 0.0)), d = uwHash(vec3(i + vec2(1.0, 1.0), 0.0));
+          return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+        }
+        // Soft particles on a plane dist metres beyond the glass, seen along V.
+        float snow(vec3 V, vec3 n, float dist, float scale, float seed) {
+          float along = max(dot(V, n), 0.15);
+          vec3 p = vWorld + V * (dist / along) + vec3(0.0, uTime * 0.03, 0.0) + seed;
+          vec3 cell = floor(p * scale);
+          vec3 f = fract(p * scale) - 0.5;
+          float h = uwHash(cell + seed);
+          vec3 o = vec3(uwHash(cell + 1.7), uwHash(cell + 3.1), uwHash(cell + 5.3)) - 0.5;
+          float d = length(f - o * 0.6);
+          return step(0.92, h) * smoothstep(0.09, 0.02, d);
+        }
         void main() {
           #include <clipping_planes_fragment>
-          float depth = clamp(-vWorld.y / 4.0, 0.0, 1.0);
-          vec3 shallow = vec3(0.12, 0.46, 0.55);
-          vec3 deep = vec3(0.01, 0.1, 0.18);
-          vec3 col = mix(shallow, deep, depth);
-          vec2 p = vWorld.xz * 0.7 + vec2(uTime * 0.05, 0.0);
-          float c = 0.0;
-          for (int i = 0; i < 3; i++) { p += vec2(sin(p.y * 1.3 + uTime * 0.6), cos(p.x * 1.1 - uTime * 0.5)) * 0.4; c += abs(sin(p.x) * sin(p.y)); }
-          col += pow(1.0 - clamp(c / 3.0, 0.0, 1.0), 5.0) * 0.18 * (1.0 - depth);
-          float rays = pow(max(0.0, sin(vWorld.x * 0.8 + vWorld.y * 0.3 + uTime * 0.2)), 8.0) * 0.08 * (1.0 - depth);
-          col += rays;
-          vec2 cell = floor(vec2(vWorld.x * 6.0 + vWorld.z * 6.0, vWorld.y * 6.0 + uTime * 0.6));
-          float speck = step(0.985, hash(cell)) * 0.25;
-          col += speck;
-          col = mix(col, col * vec3(0.25, 0.6, 0.8) + vec3(0.0, 0.08, 0.12), uNight);
+          vec3 V = normalize(vWorld - cameraPosition);
+          vec3 n = -normalize(vNormalW);
+          if (dot(n, V) < 0.0) n = -n;
+          float depth = max(-vWorld.y, 0.05);
+          // Attenuation per metre: red is absorbed within a few metres, blue travels furthest.
+          vec3 sig = vec3(0.42, 0.075, 0.05) * mix(1.7, 0.75, uWaterClarity);
+          vec3 sunE = uWaterSunColor * uWaterSunIntensity * max(uWaterSunDir.y, 0.0);
+          vec3 Ed = uWaterIrradiance + sunE * 0.55;
+          vec3 ambientAt = Ed * exp(-sig * depth * 1.15);
+          vec3 inscatter = (uWaterScatter * 0.9 + uWaterDeep * 1.2) * ambientAt;
+          vec3 bg;
+          float t;
+          if (V.y > 0.02) {
+            // Toward the surface: Snell's window (sky) inside ~48.6° of vertical,
+            // total internal reflection of the darker water outside it.
+            t = depth / V.y;
+            float window = smoothstep(0.6, 0.7, V.y);
+            vec3 sky = uWaterIrradiance * 1.6 + sunE * 0.25;
+            bg = mix(inscatter * 0.7, sky, window);
+          } else {
+            t = 70.0;
+            bg = inscatter * mix(0.55, 0.12, clamp(-V.y * 1.8, 0.0, 1.0));
+          }
+          vec3 trans = exp(-sig * min(t, 70.0));
+          vec3 col = bg * trans + inscatter * (1.0 - trans);
+          // The open sea grades from the bright surface above to deep blue below;
+          // longer paths lose green as well as red.
+          col *= mix(0.32, 1.25, smoothstep(-0.55, 0.45, V.y));
+          col = mix(col, col * vec3(0.55, 0.85, 1.15), 0.35);
+          // Refracted sun and slowly drifting shafts of light from it.
+          vec3 sunW = normalize(refract(-normalize(uWaterSunDir), vec3(0.0, 1.0, 0.0), 0.75));
+          float toward = max(dot(V, -sunW), 0.0);
+          col += uWaterSunColor * uWaterSunIntensity * 0.05 * pow(toward, 24.0) * exp(-sig.g * depth);
+          vec3 side = normalize(cross(sunW, vec3(0.0, 0.0, 1.0)) + 1e-4);
+          float shafts = uwNoise(vec2(dot(vWorld + V * 3.0, side) * 1.3 + uTime * 0.12, uTime * 0.05));
+          col += sunE * uWaterScatter * 0.35 * pow(shafts, 3.0) * pow(toward, 2.0) * exp(-sig.g * depth * 2.0);
+          // Underwater hull lights at night.
+          col += vec3(0.04, 0.42, 0.6) * uNight * (0.25 + 0.75 * (1.0 - exp(-sig.b * 4.0)));
+          // Marine snow, lit by the surrounding water.
+          float s = snow(V, n, 0.8, 9.0, 0.0) + snow(V, n, 2.2, 6.0, 4.0) * 0.6;
+          col += s * (inscatter * 2.5 + vec3(0.02, 0.05, 0.06) * uNight);
           gl_FragColor = vec4(col, 1.0);
+          #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
     });
@@ -375,7 +449,7 @@ totalEmissiveRadiance *= (0.35 + 0.65 * paneRand) * (0.75 + 0.25 * paneFade);`,
     const changedTextures = quality.textureSize !== this.quality.textureSize;
     this.quality = quality;
     const lowCoat = quality.tier === 'low';
-    for (const key of ['hull', 'superstructure', 'glassOuter', 'ceramic', 'tender'] as SurfaceKey[]) {
+    for (const key of ['hull', 'superstructure', 'glassOuter', 'glassFrit', 'ceramic', 'tender'] as SurfaceKey[]) {
       const mat = this.materials.get(key) as THREE.MeshPhysicalMaterial;
       mat.userData.clearcoatBase ??= mat.clearcoat;
       mat.clearcoat = lowCoat ? 0 : (mat.userData.clearcoatBase as number);
@@ -476,10 +550,17 @@ totalEmissiveRadiance *= (0.35 + 0.65 * paneRand) * (0.75 + 0.25 * paneFade);`,
     }
     if (changed('windowTint')) {
       const o = getOption('windowTint', config.windowTint);
-      const outer = this.materials.get('glassOuter') as THREE.MeshPhysicalMaterial;
-      outer.color.set(o.color);
-      outer.metalness = o.metalness;
-      outer.roughness = o.roughness;
+      // The coating tints what the glass reflects (bronze reflects warm, ocean blue cool).
+      const swatch = new THREE.Color(o.swatch);
+      const peak = Math.max(swatch.r, swatch.g, swatch.b, 1e-3);
+      const coat = new THREE.Color(swatch.r / peak, swatch.g / peak, swatch.b / peak).lerp(new THREE.Color(1, 1, 1), 0.55).multiplyScalar(3.6);
+      for (const key of ['glassOuter', 'glassFrit'] as const) {
+        const outer = this.materials.get(key) as THREE.MeshPhysicalMaterial;
+        outer.color.set(o.color);
+        outer.metalness = o.metalness;
+        outer.roughness = o.roughness;
+        outer.specularColor.copy(coat);
+      }
       const inner = this.materials.get('glassInner') as THREE.MeshPhysicalMaterial;
       inner.color.set(o.color).lerp(new THREE.Color('#a9bcc6'), 0.7);
       inner.opacity = (o.opacity ?? 0.3) * 0.55;
@@ -544,7 +625,7 @@ totalEmissiveRadiance *= (0.35 + 0.65 * paneRand) * (0.75 + 0.25 * paneFade);`,
     (this.materials.get('deckLight') as THREE.MeshBasicMaterial).color.set(night ? new THREE.Color('#ffd9a0').multiplyScalar(2.4) : '#5a5650');
     (this.materials.get('uwLight') as THREE.MeshBasicMaterial).color.set(night ? new THREE.Color('#38e1ff').multiplyScalar(3) : '#1c3a44');
     ((this.materials.get('underwater') as THREE.ShaderMaterial).uniforms.uNight as { value: number }).value = night ? 1 : 0;
-    (this.materials.get('glassOuter') as THREE.MeshPhysicalMaterial).emissiveIntensity = night ? 1.3 : 0;
+    (this.materials.get('glassOuter') as THREE.MeshPhysicalMaterial).emissiveIntensity = night ? 0.95 : 0;
     this.updateEmissive();
   }
 

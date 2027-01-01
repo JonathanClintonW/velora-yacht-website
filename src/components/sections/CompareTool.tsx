@@ -102,12 +102,15 @@ export default function CompareTool() {
         <h2 id="scale" className="eyebrow text-champagne-700">
           Visual scale comparison
         </h2>
-        <ul className="mt-4 space-y-4 bg-navy-950 p-6">
+        <ul className="mt-4 bg-navy-950 px-5 py-2 md:px-8 md:py-4">
           {selection.map((s) => (
-            <li key={s} className="grid grid-cols-[4rem_1fr] items-end gap-4">
-              <span className="font-display text-2xl text-ivory-50">{YACHTS[s].model}</span>
+            <li key={s} className="grid grid-cols-[3.5rem_1fr] items-end gap-4 border-b border-ivory-100/10 py-5 last:border-b-0 md:grid-cols-[5rem_1fr] md:gap-6">
+              <span className="font-display text-xl leading-none text-ivory-50 md:text-2xl">
+                {YACHTS[s].model}
+                <span className="mt-2 block font-sans text-xs text-ivory-400">{formatNumber(YACHTS[s].specs.lengthM, 1)} m</span>
+              </span>
               {data[s] ? (
-                <YachtProfileSvg yacht={data[s]!.compiled} tone="dark" scaleLength={maxLen} align="stern" showWater={false} title={`${YACHTS[s].name} to scale`} className="h-auto w-full" />
+                <YachtProfileSvg yacht={data[s]!.compiled} tone="dark" scaleLength={maxLen} align="stern" showWater={false} fitHeight title={`${YACHTS[s].name} to scale`} className="h-auto w-full" />
               ) : (
                 <span className="block h-16 animate-pulse bg-navy-800" aria-hidden />
               )}
@@ -127,11 +130,11 @@ export default function CompareTool() {
               </th>
               {selection.map((s) => (
                 <th key={s} scope="col" className="p-3 text-left align-bottom">
-                  <Link href={`/yachts/${s}/`} className="font-display text-2xl font-normal text-navy-900 hover:text-champagne-700">
+                  <Link href={`/yachts/${s}/`} className="block font-display text-2xl leading-tight font-normal text-navy-900 hover:text-champagne-700">
                     {YACHTS[s].name}
                   </Link>
-                  <button type="button" onClick={() => setViewer(s)} className={cn(buttonClass('outline-dark', 'sm'), 'mt-2 block')}>
-                    View in 3D
+                  <button type="button" onClick={() => setViewer(s)} className={cn(buttonClass('outline-dark', 'sm'), 'mt-3')}>
+                    View in 3D<span className="sr-only">: {YACHTS[s].name}</span>
                   </button>
                 </th>
               ))}
